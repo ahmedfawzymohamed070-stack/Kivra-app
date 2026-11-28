@@ -45,9 +45,9 @@ var css = ':root{--p:#0F6B5B;--p2:#1E8A76;--bg:#F6F9F8;--bd:#dcebe7;--tx:#14302b
 '.kv-promo{background:#0F6B5B;color:#fff;border-radius:18px;padding:18px 20px;margin-top:16px}.kv-promo b{font-size:20px;display:block}.kv-promo span{font-size:13px;opacity:.92}' +
 '.kv-cats{display:flex;flex-wrap:wrap;gap:8px}.kv-cats button{background:#E6F2EF;color:#0A4A40;border-radius:14px;padding:12px 14px;font-weight:600;font-size:13px}' +
 '.kv-note{background:#fff3cd;color:#7a5b00;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px}' +
-'#kv-drawer{position:fixed;top:0;bottom:0;right:0;width:300px;max-width:86vw;background:#fff;z-index:30;display:none;flex-direction:column;border-radius:24px 0 0 24px;box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .25s}' +
+'#kv-drawer{position:fixed;top:0;bottom:0;right:0;width:300px;max-width:86vw;background:#fff;z-index:100001;display:none;flex-direction:column;border-radius:24px 0 0 24px;box-shadow:-8px 0 30px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .25s}' +
 'body.kv-on #kv-drawer{display:flex}body.kv-open #kv-drawer{transform:none}' +
-'#kv-scrim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,30,26,.45);z-index:29;display:none}body.kv-open #kv-scrim{display:block}' +
+'#kv-scrim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,30,26,.45);z-index:100000;display:none}body.kv-open #kv-scrim{display:block}' +
 '.kv-dh{background:#0A4A40;color:#fff;padding:22px 18px;border-radius:24px 0 0 0;display:flex;gap:12px;align-items:center}' +
 '.kv-av{width:46px;height:46px;border-radius:50%;background:#1E8A76;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none}' +
 '.kv-dn b{display:block}.kv-dn span{font-size:12px;opacity:.85}' +
@@ -63,7 +63,8 @@ var css = ':root{--p:#0F6B5B;--p2:#1E8A76;--bg:#F6F9F8;--bd:#dcebe7;--tx:#14302b
 'body.kv-on .kv-dh{border-radius:0}body.kv-on #kv-scrim{display:none!important}' +
 'body.kv-on nav{display:none}body.kv-on main{max-width:1000px}body.kv-col .kv-dl button,body.kv-col .kv-df button{justify-content:center}}';
 var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', '#0A4A40');
+var mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', '#FBBC0E');
+var ml = document.querySelector('link[rel="manifest"]'); if (ml && !/v=2/.test(ml.getAttribute('href'))) ml.setAttribute('href', '/manifest.json?v=2');
 try { if (localStorage.getItem('kv_col') === '1') document.body.classList.add('kv-col'); } catch (e) {}
 
 /* ---------- الرئيسية ---------- */
@@ -119,13 +120,15 @@ function toggle() {
 }
 function paintDrawer() {
   var d = document.getElementById('kv-drawer'); if (!d) return;
-  var items = [].slice.call(document.querySelectorAll('#nav button[data-act="tab"]')).map(function (b) {
+  var list = [].slice.call(document.querySelectorAll('#nav button[data-act="tab"]')).map(function (b) {
     var t = b.getAttribute('data-t'), cl = b.cloneNode(true);
     var emo = (cl.querySelector('.ico') || {}).textContent || '';
     [].slice.call(cl.querySelectorAll('.ico,.cnt')).forEach(function (n) { n.remove(); });
     return '<button type="button" class="' + (b.classList.contains('on') ? 'on' : '') + '" data-kv="go" data-t="' + esc(t) + '">' +
       (P[t] ? ic(t, 22) : '<span class="kv-emo">' + esc(emo) + '</span>') + '<span class="kv-lb">' + esc(cl.textContent.trim()) + '</span></button>';
-  }).join('');
+  });
+  var hasHome = list.some(function (x) { return x.indexOf('data-t="home"') > -1; });
+  var items = (hasHome ? '' : '<button type="button" class="' + (TAB === 'home' ? 'on' : '') + '" data-kv="go" data-t="home">' + ic('home', 22) + '<span class="kv-lb">الرئيسية</span></button>') + list.join('');
   d.innerHTML = '<div class="kv-dh"><div class="kv-av">' + esc((ME.business_name || '?').trim().charAt(0)) + '</div><div class="kv-dn"><b>' + esc(ME.business_name) + '</b><span>' + esc(ROLE[ME.role]) + '</span></div></div>' +
     '<div class="kv-dl">' + items + '</div><div class="kv-df"><button type="button" data-act="logout">' + ic('out', 22) + '<span class="kv-lb">تسجيل الخروج</span></button></div>';
 }
@@ -163,7 +166,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'go') {
     closeD();
     var nb = document.querySelector('#nav button[data-t="' + el.getAttribute('data-t') + '"]');
-    if (nb) nb.click();
+    if (nb) nb.click(); else run(function () { return show(el.getAttribute('data-t')); });
   } else if (a === 'cat') search(el.getAttribute('data-q'));
 });
 document.addEventListener('submit', function (e) {
