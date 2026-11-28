@@ -39,4 +39,44 @@
   st.id = 'cosmo-yp';
   st.textContent = css;
   document.head.appendChild(st);
+
+  /* شريط الحالة (theme-color) أصفر */
+  function meta() {
+    var t = document.querySelectorAll('meta[name="theme-color"]');
+    if (!t.length) { var m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); t = [m]; }
+    [].forEach.call(t, function (x) { if (x.content !== Y) x.content = Y; });
+  }
+  try { meta(); new MutationObserver(meta).observe(document.head, { attributes: true, subtree: true, attributeFilter: ['content'], childList: true }); } catch (e) {}
+
+  /* تحويل أي درجة أخضر/تيل جوه القايمة الجانبية والتبويب السفلي وكروت المتجر لبنفسجي */
+  var SCOPE = '#kv-drawer,#nav,nav,.kv-menu,.sh-tile,.sh-card';
+  var PROPS = [['background-color', 'backgroundColor'], ['color', 'color'], ['border-top-color', 'borderTopColor'], ['border-bottom-color', 'borderBottomColor'], ['border-left-color', 'borderLeftColor'], ['border-right-color', 'borderRightColor']];
+  function map(c) {
+    var m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+    if (!m || (m[4] !== undefined && +m[4] === 0)) return null;
+    var r = +m[1] / 255, g = +m[2] / 255, b = +m[3] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (d < 0.04) return null;
+    var s = d / (1 - Math.abs(2 * l - 1)), h;
+    if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+    if (h < 140 || h > 195 || s < 0.15) return null;
+    return l > 0.85 ? SOFT : l > 0.65 ? '#D9CDF2' : l > 0.3 ? PU2 : PU;
+  }
+  function paint(el) {
+    if (el.__yp) { el.__yp.forEach(function (p) { el.style.removeProperty(p); }); el.__yp = null; }
+    var cs = getComputedStyle(el), done = [], v;
+    PROPS.forEach(function (p) { v = map(cs[p[1]]); if (v) { el.style.setProperty(p[0], v, 'important'); done.push(p[0]); } });
+    if (window.SVGElement && el instanceof SVGElement) {
+      ['fill', 'stroke'].forEach(function (k) { v = map(cs[k]); if (v) { el.style.setProperty(k, v, 'important'); done.push(k); } });
+    }
+    if (done.length) el.__yp = done;
+  }
+  var q = 0;
+  function run() {
+    q = 0;
+    try { [].forEach.call(document.querySelectorAll(SCOPE), function (root) { paint(root); [].forEach.call(root.querySelectorAll('*'), paint); }); } catch (e) {}
+  }
+  function sched() { if (!q) q = setTimeout(run, 250); }
+  try { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  sched();
 })();
