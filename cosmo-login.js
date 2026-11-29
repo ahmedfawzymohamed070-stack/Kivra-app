@@ -68,4 +68,13 @@
 
   setInterval(tick, 600);
   tick();
+    var st = document.createElement("style");
+  st.id = "cosmo-login-fix";
+  st.textContent =
+    "#cosmo-login-bg{z-index:0!important}" +
+    "input[type=password]{position:relative}" +
+    "#cosmo-login-logo~*,#cosmo-login-logo+*{position:relative;z-index:2}" +
+    "#cosmo-login-logo+* a,#cosmo-login-logo+* button:not([type=submit]),#cosmo-login-logo+* span,#cosmo-login-logo+* label{color:#3B1F7A!important;opacity:1!important;visibility:visible!important}" +
+    "#cosmo-login-logo+*{background:#fff!important;opacity:1!important}";
+  document.head.appendChild(st);
 })();
