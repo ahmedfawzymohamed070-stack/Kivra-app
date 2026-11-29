@@ -32,16 +32,13 @@
       bg.innerHTML = svg;
       document.body.insertBefore(bg, document.body.firstChild);
     }
-    var el = card.parentElement;
-    while (el && el !== document.documentElement) {
-      if (!el.hasAttribute("data-cl")) {
-        el.setAttribute("data-cl", el.style.background || "");
-        el.style.setProperty("background", "transparent", "important");
-      }
-      el = el.parentElement;
-    }
     card.style.position = "relative";
     card.style.zIndex = "1";
+    card.style.overflow = "visible";
+    card.style.maxHeight = "none";
+    card.style.height = "auto";
+    card.style.setProperty("background", "rgba(255,255,255,.96)", "important");
+    card.style.setProperty("margin-top", "0", "important");
     if (!document.getElementById("cosmo-login-logo")) {
       var w = document.createElement("div");
       w.id = "cosmo-login-logo";
@@ -49,6 +46,9 @@
       w.innerHTML = '<img src="/icon-192.png" alt="CosmoFast" style="width:96px;height:96px;border-radius:24px;box-shadow:0 8px 24px rgba(59,31,122,.25)">';
       card.parentElement.insertBefore(w, card);
     }
+    document.documentElement.style.setProperty("overflow-y", "auto", "important");
+    document.body.style.setProperty("overflow-y", "auto", "important");
+    document.body.style.setProperty("background", "transparent", "important");
   }
 
   function off() {
@@ -56,12 +56,7 @@
     if (a) a.remove();
     var b = document.getElementById("cosmo-login-logo");
     if (b) b.remove();
-    document.querySelectorAll("[data-cl]").forEach(function (el) {
-      var old = el.getAttribute("data-cl");
-      el.style.removeProperty("background");
-      if (old) el.style.background = old;
-      el.removeAttribute("data-cl");
-    });
+    document.body.style.removeProperty("background");
   }
 
   function tick() {
