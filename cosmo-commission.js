@@ -1,15 +1,19 @@
 (function () {
+  function isC(c) {
+    return c && typeof c === "object" && typeof c.rpc === "function" && c.auth && typeof c.from === "function";
+  }
+
   function client() {
-    var names = ["sb", "supabaseClient", "supa", "db", "_sb", "client", "supabase"];
+    var names = ["sb", "supabaseClient", "supa", "db", "_sb", "client", "sbClient", "supabaseClient2", "SB", "supabase", "kv", "app"];
     for (var i = 0; i < names.length; i++) {
-      var c = window[names[i]];
-      if (c && typeof c.rpc === "function" && c.auth) return c;
+      try {
+        var c = new Function("try{return " + names[i] + "}catch(e){return null}")();
+        if (isC(c)) return c;
+      } catch (e) {}
+      try { if (isC(window[names[i]])) return window[names[i]]; } catch (e) {}
     }
     for (var k in window) {
-      try {
-        var v = window[k];
-        if (v && typeof v === "object" && typeof v.rpc === "function" && v.auth && typeof v.from === "function") return v;
-      } catch (e) {}
+      try { if (isC(window[k])) return window[k]; } catch (e) {}
     }
     return null;
   }
@@ -87,7 +91,18 @@
     } catch (e) {}
   }
 
+  var tries = 0;
   setInterval(function () {
-    if (!map) load(inject); else inject();
+    tries++;
+    if (!map) {
+      if (!client() && tries === 8 && findCard() && !document.getElementById("cc-warn")) {
+        var d = document.createElement("div");
+        d.id = "cc-warn";
+        d.textContent = "CC: مفيش اتصال بقاعدة البيانات";
+        d.style.cssText = "background:#fee;color:#900;padding:6px;text-align:center;font-size:13px";
+        var cd = findCard(); cd.insertBefore(d, cd.firstChild);
+      }
+      load(inject);
+    } else inject();
   }, 1500);
 })();
