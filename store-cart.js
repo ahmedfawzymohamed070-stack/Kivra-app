@@ -1,4 +1,4 @@
-/* Kivra: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) */
+/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) */
 (function(){
   const SPID=new URLSearchParams(location.search).get('store')||'';
   let SPDONE=false, LAST='', BUSY=false;
