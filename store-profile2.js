@@ -127,7 +127,7 @@ ${PB.length < 5 ? `<label>عنوان البانر (اختياري)<input data-sx
     const k = a.dataset.sxa, link = location.origin + '/?store=' + ME.id;
     if (k === 'save') run(async () => { await saveP(); toast('تم حفظ بيانات المتجر'); });
     if (k === 'copy') { try { navigator.clipboard.writeText(link); toast('تم نسخ الرابط'); } catch (x) { toast(link); } }
-    if (k === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent('متجرنا على Kivra: ' + link), '_blank');
+    if (k === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent('متجرنا على CosmFast: ' + link), '_blank');
     if (k === 'delb') run(async () => {
       if (!confirm('حذف البانر؟')) return;
       ok(await sb.rpc('store_delete_banner', { p_id: a.dataset.id }));
