@@ -9,7 +9,7 @@ const PAGE=location.origin+'/staff-wh.html';
 const tm=t=>{try{return t?new Date(t).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'لسه ما دخلش'}catch(e){return ''}};
 async function rpc(n,a){ const r=await sb.rpc(n,a||{}); if(r.error) throw r.error; const d=r.data; if(d&&d.ok===false) throw new Error(d.error||'حصل خطأ'); return d; }
 function codeBox(code,name){
-  const txt='كود دخول '+name+' على Kivra (المخزن)\nالصفحة: '+PAGE+'\nالكود: '+code;
+  const txt='كود دخول '+name+' على CosmoFast (المخزن)\nالصفحة: '+PAGE+'\nالكود: '+code;
   return '<div class="wst-cd"><b>كود الموظف: '+E(name)+'</b><div class="muted">الكود بيظهر مرة واحدة بس، انسخه وابعته له دلوقتي.</div><input readonly id="wst-code" value="'+E(code)+'"><div class="wst-row"><button type="button" data-wst="copy" data-t="'+E(txt)+'">نسخ</button><button type="button" class="ghost" data-wst="wa" data-t="'+E(txt)+'">إرسال واتساب</button></div></div>';
 }
 async function render(box,newCode){
