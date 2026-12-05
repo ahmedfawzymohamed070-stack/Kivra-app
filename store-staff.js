@@ -10,7 +10,7 @@ const tm=t=>{try{return t?new Date(t).toLocaleString('ar-EG',{dateStyle:'short',
 const ERRS={'login required':'لازم تسجّل دخول','not allowed':'مش مسموح لك بالعملية دي','name required':'اكتب اسم الموظف','max 10 staff':'الحد الأقصى 10 موظفين'};
 async function rpc(n,a){ const r=await sb.rpc(n,a||{}); if(r.error) throw new Error(ERRS[r.error.message]||r.error.message||'حصل خطأ'); const d=r.data; if(d&&d.ok===false) throw new Error(d.error||'حصل خطأ'); return d; }
 function codeBox(code,name){
-  const txt='كود دخول '+name+' على Kivra (الصيدلية)\nالصفحة: '+PAGE+'\nالكود: '+code;
+  const txt='كود دخول '+name+' على CosmoFast (الصيدلية)\nالصفحة: '+PAGE+'\nالكود: '+code;
   return '<div class="sst-cd"><b>كود الموظف: '+E(name)+'</b><div class="muted">الكود بيظهر مرة واحدة بس، انسخه وابعته له دلوقتي.</div><input readonly id="sst-code" value="'+E(code)+'"><div class="sst-row"><button type="button" data-sst="copy" data-t="'+E(txt)+'">نسخ</button><button type="button" class="ghost" data-sst="wa" data-t="'+E(txt)+'">إرسال واتساب</button></div></div>';
 }
 function pLabels(s,pre){
