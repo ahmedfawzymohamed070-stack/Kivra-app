@@ -73,7 +73,7 @@
   }
 
   function noteHtml(o,dv,it){
-    const app=(typeof APP!=='undefined'&&APP)||'Kivra';
+    const app=(typeof APP!=='undefined'&&APP)||'CosmoFast';
     const pub=i=>i.public_price!=null&&Number(i.public_price)>Number(i.unit_price);
     const hasD=it.some(pub);
     const rows=it.map((i,k)=>{
