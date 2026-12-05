@@ -185,7 +185,7 @@
     if(String(CF.p).replace(/\D/g,'').length<8) throw new Error('اكتب رقم موبايل صحيح');
     if(dl&&!CF.a.trim()) throw new Error('اكتب عنوان التوصيل');
     const to=waNum(CS.phone); if(!to) throw new Error('رقم الصيدلية مش متاح');
-    const L=['طلب جديد من Kivra 🛒','الصيدلية: '+CS.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
+    const L=['طلب جديد من CosmoFast 🛒','الصيدلية: '+CS.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
     c.forEach(x=>L.push('- '+x.it.name+' × '+x.q+' = '+money(num(x.it.price)*x.q)));
     L.push('','المنتجات: '+money(t.sub)); if(dl) L.push('التوصيل: '+(t.fee?money(t.fee):'مجاني'));
     L.push('الإجمالي: '+money(t.tot)); if(CF.t.trim()) L.push('ملاحظات: '+CF.t.trim());
