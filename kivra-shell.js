@@ -102,7 +102,7 @@ async function vHome(m) {
   if (role === 'pharmacy' && ME.status !== 'approved') h += '<div class="kv-note">حسابك لسه ما اتفعّلش. ارفع الرخصة من «حسابي» عشان تظهر الأسعار وتقدر تطلب.</div>';
   h += '<div class="kv-qa">' + qa.map(function (x) { return '<button type="button" data-kv="go" data-t="' + x[0] + '">' + ic(x[0], 24) + '<span>' + x[1] + '</span></button>'; }).join('') + '</div>';
   h += '<h3 class="kv-h">إحصائيات سريعة</h3><div class="kv-st">' + sts.map(function (x) { return '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
-  h += '<div class="kv-promo"><b>Kivra</b><span>منتجات أصلية • أفضل الأسعار من موزعين مفعّلين</span></div>';
+  h += '<div class="kv-promo"><b>CosmoFast</b><span>منتجات أصلية • أفضل الأسعار من موزعين مفعّلين</span></div>';
   if (cats.length) h += '<h3 class="kv-h">أقسام المنتجات</h3><div class="kv-cats">' + cats.map(function (k) { return '<button type="button" data-kv="cat" data-q="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>';
   m.innerHTML = h;
 }
