@@ -92,7 +92,7 @@
     return new Promise(function(res,rej){
       var im=new Image(), u=URL.createObjectURL(file);
       im.onload=function(){
-        var w=Math.min(1080,im.naturalWidth), h=Math.round(im.naturalHeight*w/im.naturalWidth), c=document.createElement('canvas');
+        var w=Math.min(900,im.naturalWidth), h=Math.round(im.naturalHeight*w/im.naturalWidth), c=document.createElement('canvas');
         c.width=w; c.height=h; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
         URL.revokeObjectURL(u);
         c.toBlob(function(b){ b?res(b):rej(new Error('تعذّر تجهيز الصورة')); },'image/jpeg',0.82);
