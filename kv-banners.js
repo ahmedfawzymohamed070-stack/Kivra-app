@@ -42,9 +42,9 @@
   function dots(){ [].forEach.call(document.querySelectorAll('#kb-ban .kb-d i'),function(d,i){ d.className=i===CUR?'on':''; }); }
   function build(){
     var m=q('#main'); if(!m) return;
-    var sl=BAN.map(function(b){
+    var sl=BAN.map(function(b,i){
       var u=pub(b.image_path); if(!u) return '';
-      var im='<img src="'+esc(u)+'" alt="" loading="lazy" draggable="false">';
+      var im='<img src="'+esc(u)+'" alt="" '+(i===0?'loading="eager" fetchpriority="high"':'loading="lazy"')+' draggable="false">';
       return /^https:\/\//.test(b.link_url||'')?'<a class="kb-s" href="'+esc(b.link_url)+'" target="_blank" rel="noopener noreferrer">'+im+'</a>':'<div class="kb-s">'+im+'</div>';
     }).join('');
     m.insertAdjacentHTML('beforebegin','<div id="kb-ban"><div class="kb-tr">'+sl+'</div><div class="kb-d">'+BAN.map(function(b,i){return '<i'+(i===0?' class="on"':'')+'></i>'}).join('')+'</div></div>');
