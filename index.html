@@ -136,8 +136,8 @@ function authView(mode){
       const r = await sb.auth.signUp({email,password,options:{data:{role,business_name:$('#bn').value.trim(),phone:$('#ph').value.trim(),address:$('#ad').value.trim(),
         lat:ph&&GEO?GEO.lat:'',lng:ph&&GEO?GEO.lng:'',maps_url:ph?mu:''}}});
       if(r.error) throw r.error;
-      if(!r.data.session){toast('تم إنشاء الحساب. افتح إيميلك واضغط رابط التأكيد، وبعدها ادخل.');return authView('login')}
-    } else {
+          if(!r.data.session){authView('login');const n=document.createElement('div');n.className='card';n.style.cssText='background:#d8f3e8;color:#0a5a41;font-size:14px';n.innerHTML='✅ تم إنشاء الحساب. بعتنا رسالة تأكيد على <b dir="ltr">'+esc(email)+'</b><br>افتح إيميلك (وبص في Spam كمان) واضغط رابط التأكيد، وبعدها سجّل دخول.';$('#af').before(n);return}
+    } e(lse {
       const r = await sb.auth.signInWithPassword({email,password});
       if(r.error) throw new Error('الإيميل أو الباسورد غلط');
     }
