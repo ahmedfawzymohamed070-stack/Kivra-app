@@ -25,45 +25,52 @@
   "#cf-login-logo img{width:92px;height:92px;border-radius:24px;box-shadow:0 8px 24px rgba(59,31,122,.25)}"+
   "#cf-login-logo div{margin-top:10px;font-size:26px;font-weight:800;color:#3B1F7A;letter-spacing:.5px}";
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-  function visible(el){return el&&el.offsetParent!==null}
-  function clean(){
+  var cur=null,runs=0,timer=null,iv=null,mo=null;
+  function visible(el){return !!(el&&el.offsetParent!==null)}
+  function off(){
+    if(!cur&&!document.body.classList.contains('cf-login'))return;
+    document.body.classList.remove('cf-login');
     var a=document.querySelectorAll('.cf-card,.cf-inner');
     for(var i=0;i<a.length;i++){a[i].classList.remove('cf-card');a[i].classList.remove('cf-inner')}
+    var l=document.getElementById('cf-login-logo');if(l)l.remove();
+    cur=null;
   }
   function run(){
+    timer=null;
+    if(++runs>3000){if(mo)mo.disconnect();if(iv)clearInterval(iv);return}
     try{
       var pw=document.querySelector('input[type=password]');
-      var on=visible(pw);
-      var logo=document.getElementById('cf-login-logo');
-      if(!on){document.body.classList.remove('cf-login');clean();if(logo)logo.remove();return}
-      document.body.classList.add('cf-login');
+      if(!visible(pw)){off();return}
       var vw=window.innerWidth,chain=[],el=pw.parentElement;
       while(el&&el!==document.body&&el!==document.documentElement){chain.push(el);el=el.parentElement}
       var card=null;
-      for(var i=0;i<chain.length;i++){
-        var w=chain[i].getBoundingClientRect().width;
-        if(w<vw-8)card=chain[i];
-      }
+      for(var i=0;i<chain.length;i++){if(chain[i].getBoundingClientRect().width<vw-8)card=chain[i]}
       if(!card)return;
-      clean();
-      for(var j=0;j<chain.length;j++){
-        if(chain[j]===card)break;
-        chain[j].classList.add('cf-inner');
+      if(!document.body.classList.contains('cf-login'))document.body.classList.add('cf-login');
+      if(card!==cur){
+        var old=document.querySelectorAll('.cf-card,.cf-inner');
+        for(var o=0;o<old.length;o++){old[o].classList.remove('cf-card');old[o].classList.remove('cf-inner')}
+        for(var j=0;j<chain.length;j++){if(chain[j]===card)break;chain[j].classList.add('cf-inner')}
+        card.classList.add('cf-card');
+        var ol=document.getElementById('cf-login-logo');if(ol)ol.remove();
+        cur=card;
       }
-      card.classList.add('cf-card');
       var items=card.querySelectorAll('button,a,[role=button]');
       for(var k=0;k<items.length;k++){
         var it=items[k],t=(it.textContent||'').replace(/\s+/g,' ').trim();
-        if(t==='دخول'||t==='إنشاء حساب'){it.classList.add('cf-primary');it.classList.remove('cf-secondary')}
-        else if(t==='إنشاء حساب جديد'||t==='تسجيل الدخول'||t.indexOf('لديك حساب')>-1||t.indexOf('عندي حساب')>-1){it.classList.add('cf-secondary');it.classList.remove('cf-primary')}
+        if(t==='دخول'||t==='إنشاء حساب'){if(!it.classList.contains('cf-primary'))it.classList.add('cf-primary')}
+        else if(t==='إنشاء حساب جديد'||t==='تسجيل الدخول'||t.indexOf('لديك حساب')>-1||t.indexOf('عندي حساب')>-1){if(!it.classList.contains('cf-secondary'))it.classList.add('cf-secondary')}
       }
-      if(!logo){
+      if(!document.getElementById('cf-login-logo')&&card.parentNode){
         var d=document.createElement('div');d.id='cf-login-logo';
         d.innerHTML="<img src='/icon-512.png' alt='CosmoFast'><div>CosmoFast</div>";
         card.parentNode.insertBefore(d,card);
       }
     }catch(e){}
   }
-  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
-  setInterval(run,700);run();
+  function schedule(){if(!timer)timer=setTimeout(run,300)}
+  mo=new MutationObserver(schedule);
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+  iv=setInterval(schedule,1500);
+  schedule();
 })();
