@@ -137,7 +137,7 @@ function authView(mode){
         lat:ph&&GEO?GEO.lat:'',lng:ph&&GEO?GEO.lng:'',maps_url:ph?mu:''}}});
       if(r.error) throw r.error;
           if(!r.data.session){toast('تم إنشاء الحساب. افتح إيميلك واضغط رابط التأكيد، وبعدها ادخل.');return authView('login')}
-    } e(lse {
+    } else {
       const r = await sb.auth.signInWithPassword({email,password});
       if(r.error) throw new Error('الإيميل أو الباسورد غلط');
     }
