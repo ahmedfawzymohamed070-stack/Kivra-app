@@ -1,80 +1,69 @@
-(function () {
-  var Y = "#FBBC0E", Y2 = "#F7A91B", P = "#3B1F7A", P2 = "#5B3AA6";
-  var svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="none" style="width:100%;height:100%;display:block">' +
-    '<rect width="400" height="800" fill="#FAF8F3"/>' +
-    '<path d="M0 0H400V120C330 170 270 80 200 120C130 160 70 90 0 140Z" fill="' + Y + '"/>' +
-    '<path d="M0 0H400V80C330 130 270 40 200 80C130 120 70 50 0 100Z" fill="' + Y2 + '"/>' +
-    '<path d="M0 690C70 650 130 730 200 690C270 650 330 720 400 680V800H0Z" fill="' + P2 + '" opacity=".55"/>' +
-    '<path d="M0 730C70 690 130 770 200 730C270 690 330 760 400 720V800H0Z" fill="' + P + '"/>' +
-    '<path d="M0 775C80 745 140 800 220 770C300 740 350 790 400 765V800H0Z" fill="' + Y + '"/>' +
-    '</svg>';
-
-  function visible(el) {
-    return !!(el && el.offsetParent !== null && el.offsetWidth > 0);
+(function(){
+  if(window.__cfLogin)return;window.__cfLogin=1;
+  var svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 2400' preserveAspectRatio='none'>"+
+  "<defs><linearGradient id='y' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FBBC0E'/><stop offset='1' stop-color='#F7A91B'/></linearGradient>"+
+  "<linearGradient id='p' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5B3AA6'/><stop offset='1' stop-color='#3B1F7A'/></linearGradient></defs>"+
+  "<rect width='1080' height='2400' fill='#FAF8F3'/>"+
+  "<path d='M0 0H1080V760C900 840 780 640 560 720C340 800 200 900 0 780Z' fill='url(#y)'/>"+
+  "<path d='M0 0H1080V560C880 640 740 480 540 540C340 600 180 700 0 600Z' fill='#FBBC0E' opacity='.55'/>"+
+  "<path d='M0 1900C220 1800 360 2000 580 1930C800 1860 920 1760 1080 1850V2400H0Z' fill='#5B3AA6' opacity='.45'/>"+
+  "<path d='M0 2060C200 1980 380 2150 600 2090C820 2030 940 1960 1080 2030V2400H0Z' fill='url(#p)'/>"+
+  "</svg>";
+  var url="url(\"data:image/svg+xml;utf8,"+encodeURIComponent(svg)+"\")";
+  var P="body.cf-login .cf-card ";
+  var css=
+  "body.cf-login{background:"+url+" center/100% 100% no-repeat fixed !important;min-height:100vh}"+
+  "body.cf-login .cf-card{background:#fff !important;border:1px solid #e6dff5 !important;border-radius:26px !important;box-shadow:0 14px 40px rgba(59,31,122,.16) !important;margin-bottom:96px !important;overflow:visible !important}"+
+  "body.cf-login .cf-inner{background:transparent !important;box-shadow:none !important;border:0 !important;border-radius:0 !important}"+
+  P+"label{color:#3B1F7A !important;font-weight:700 !important;font-size:14px !important}"+
+  P+"input:not([type=checkbox]):not([type=radio]):not([type=file]),"+P+"select,"+P+"textarea{background:#fff !important;border:1.5px solid #d6ccee !important;border-radius:14px !important;color:#241947 !important;font-size:16px !important;min-height:46px !important;box-shadow:none !important;outline:none !important}"+
+  P+"input:focus,"+P+"select:focus,"+P+"textarea:focus{border-color:#5B3AA6 !important;box-shadow:0 0 0 3px rgba(91,58,166,.18) !important}"+
+  P+".cf-primary{display:block !important;width:100% !important;box-sizing:border-box !important;background:linear-gradient(135deg,#3B1F7A,#5B3AA6) !important;color:#fff !important;border:0 !important;border-radius:14px !important;padding:14px 16px !important;font-size:17px !important;font-weight:800 !important;text-align:center !important;text-decoration:none !important;box-shadow:0 8px 20px rgba(59,31,122,.28) !important;margin-top:14px !important}"+
+  P+".cf-primary *{color:#fff !important}"+
+  P+".cf-secondary{display:block !important;width:100% !important;box-sizing:border-box !important;background:#fff !important;color:#3B1F7A !important;border:2px solid #5B3AA6 !important;border-radius:14px !important;padding:13px 16px !important;font-size:16px !important;font-weight:800 !important;text-align:center !important;text-decoration:none !important;margin-top:12px !important}"+
+  "#cf-login-logo{text-align:center;margin:28px auto 18px}"+
+  "#cf-login-logo img{width:92px;height:92px;border-radius:24px;box-shadow:0 8px 24px rgba(59,31,122,.25)}"+
+  "#cf-login-logo div{margin-top:10px;font-size:26px;font-weight:800;color:#3B1F7A;letter-spacing:.5px}";
+  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  function visible(el){return el&&el.offsetParent!==null}
+  function clean(){
+    var a=document.querySelectorAll('.cf-card,.cf-inner');
+    for(var i=0;i<a.length;i++){a[i].classList.remove('cf-card');a[i].classList.remove('cf-inner')}
   }
-
-  function findCard(inp) {
-    var el = inp.parentElement, best = null, i = 0;
-    while (el && el !== document.body && i < 8) {
-      var cs = getComputedStyle(el);
-      if (parseFloat(cs.borderTopLeftRadius) >= 16 && el.offsetWidth > 250) { best = el; break; }
-      el = el.parentElement; i++;
-    }
-    return best || inp.closest("form") || inp.parentElement;
+  function run(){
+    try{
+      var pw=document.querySelector('input[type=password]');
+      var on=visible(pw);
+      var logo=document.getElementById('cf-login-logo');
+      if(!on){document.body.classList.remove('cf-login');clean();if(logo)logo.remove();return}
+      document.body.classList.add('cf-login');
+      var vw=window.innerWidth,chain=[],el=pw.parentElement;
+      while(el&&el!==document.body&&el!==document.documentElement){chain.push(el);el=el.parentElement}
+      var card=null;
+      for(var i=0;i<chain.length;i++){
+        var w=chain[i].getBoundingClientRect().width;
+        if(w<vw-8)card=chain[i];
+      }
+      if(!card)return;
+      clean();
+      for(var j=0;j<chain.length;j++){
+        if(chain[j]===card)break;
+        chain[j].classList.add('cf-inner');
+      }
+      card.classList.add('cf-card');
+      var items=card.querySelectorAll('button,a,[role=button]');
+      for(var k=0;k<items.length;k++){
+        var it=items[k],t=(it.textContent||'').replace(/\s+/g,' ').trim();
+        if(t==='دخول'||t==='إنشاء حساب'){it.classList.add('cf-primary');it.classList.remove('cf-secondary')}
+        else if(t==='إنشاء حساب جديد'||t==='تسجيل الدخول'||t.indexOf('لديك حساب')>-1||t.indexOf('عندي حساب')>-1){it.classList.add('cf-secondary');it.classList.remove('cf-primary')}
+      }
+      if(!logo){
+        var d=document.createElement('div');d.id='cf-login-logo';
+        d.innerHTML="<img src='/icon-512.png' alt='CosmoFast'><div>CosmoFast</div>";
+        card.parentNode.insertBefore(d,card);
+      }
+    }catch(e){}
   }
-
-  function on(card) {
-    if (!document.getElementById("cosmo-login-bg")) {
-      var bg = document.createElement("div");
-      bg.id = "cosmo-login-bg";
-      bg.style.cssText = "position:fixed;inset:0;z-index:0;pointer-events:none;";
-      bg.innerHTML = svg;
-      document.body.insertBefore(bg, document.body.firstChild);
-    }
-    card.style.position = "relative";
-    card.style.zIndex = "1";
-    card.style.overflow = "visible";
-    card.style.maxHeight = "none";
-    card.style.height = "auto";
-    card.style.setProperty("background", "rgba(255,255,255,.96)", "important");
-    card.style.setProperty("margin-top", "0", "important");
-    if (!document.getElementById("cosmo-login-logo")) {
-      var w = document.createElement("div");
-      w.id = "cosmo-login-logo";
-      w.style.cssText = "position:relative;z-index:1;text-align:center;margin:28px 0 16px;";
-      w.innerHTML = '<img src="/icon-192.png" alt="CosmoFast" style="width:96px;height:96px;border-radius:24px;box-shadow:0 8px 24px rgba(59,31,122,.25)">';
-      card.parentElement.insertBefore(w, card);
-    }
-    document.documentElement.style.setProperty("overflow-y", "auto", "important");
-    document.body.style.setProperty("overflow-y", "auto", "important");
-    document.body.style.setProperty("background", "transparent", "important");
-  }
-
-  function off() {
-    var a = document.getElementById("cosmo-login-bg");
-    if (a) a.remove();
-    var b = document.getElementById("cosmo-login-logo");
-    if (b) b.remove();
-    document.body.style.removeProperty("background");
-  }
-
-  function tick() {
-    try {
-      var inp = document.querySelector('input[type="password"]');
-      if (visible(inp)) on(findCard(inp)); else off();
-    } catch (e) {}
-  }
-
-  setInterval(tick, 600);
-  tick();
-    var st = document.createElement("style");
-  st.id = "cosmo-login-fix";
-  st.textContent =
-    "#cosmo-login-bg{z-index:0!important}" +
-    "input[type=password]{position:relative}" +
-    "#cosmo-login-logo~*,#cosmo-login-logo+*{position:relative;z-index:2}" +
-    "#cosmo-login-logo+* a,#cosmo-login-logo+* button:not([type=submit]),#cosmo-login-logo+* span,#cosmo-login-logo+* label{color:#3B1F7A!important;opacity:1!important;visibility:visible!important}" +
-    "#cosmo-login-logo+*{background:#fff!important;opacity:1!important}";
-  document.head.appendChild(st);
+  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
+  setInterval(run,700);run();
 })();
