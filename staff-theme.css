@@ -1,0 +1,20 @@
+/* staff-theme.css — ألوان CosmoFast (أصفر وبنفسجي) لصفحة دخول الموظفين. شكل بس، مفيش أي وظيفة بتتغيّر. */
+body{background:#FAF8F3;color:#241947}
+header{background:#FBBC0E;color:#3B1F7A}
+header span{color:#3B1F7A}
+button.w{background:rgba(59,31,122,.14);color:#3B1F7A}
+.card{border-color:#e6dff5}
+h2{color:#3B1F7A}
+input{border-color:#d6ccee}
+input:focus{outline:2px solid #5B3AA6;border-color:#5B3AA6}
+button{background:#3B1F7A;color:#fff}
+button.g{background:#EFE9FA;color:#3B1F7A}
+button.r{background:#c0392b;color:#fff}
+.ch button{background:#EFE9FA;color:#3B1F7A}
+.ch button.on{background:#3B1F7A;color:#fff}
+.bd{background:#EFE9FA;color:#3B1F7A}
+.bx,.k{background:#F6F2FC}
+.it,.li{border-bottom-color:#e6dff5}
+.lb{color:#3B1F7A}
+a{color:#5B3AA6}
+#tt{background:#241947}
