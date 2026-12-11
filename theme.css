@@ -51,3 +51,7 @@ header b::before{content:"❦ ";font-size:15px;opacity:.9}
 }
 button{font-weight:600;letter-spacing:.2px}
 h2{font-weight:700}
+/* شاشة انتظار CosmoFast لحد ما التطبيق يحمّل (شكل بس، بتختفي أول ما التطبيق يرسم) */
+#app:empty{min-height:100vh;display:flex;align-items:center;justify-content:center}
+#app:empty::before{content:"CosmoFast";font:800 32px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#3B1F7A;letter-spacing:1px;animation:cfpulse 1s ease-in-out infinite alternate}
+@keyframes cfpulse{from{opacity:.35}to{opacity:1}}
