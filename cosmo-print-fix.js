@@ -1,11 +1,14 @@
-/* cosmo-print-fix.js — إصلاح طباعة إذن التسليم والإيصال (صفحة بيضا + مقاس A4).
+/* cosmo-print-fix.js — 1) إصلاح طباعة إذن التسليم والإيصال (صفحة بيضا + مقاس A4).
    السبب: ملفين (receipt-pdf.js و order-print.js) كل واحد فيهم قاعدة طباعة بتخفي أي حاجة غير مستنده هو،
    فكل واحد بيخفي مستند التاني، والصفحة بتطلع بيضا. الملف ده بيظبط الاتنين من غير ما يلمسهم.
-   شكل بس: مفيش أي وظيفة ولا بيانات بتتغيّر. لو حصل أي خطأ التطبيق بيشتغل زي ما هو. */
+   2) زرار «إذن تسليم» ما يتكررش عند المخزن: بنخلّي زرار order-print.js (اللي فيه الخصم) ونخفي التاني.
+   3) قياس سرعة التحميل: بيظهر بس لو فتحت الموقع بـ ?perf=1 في آخر الرابط. من غير كده ما بيعملش حاجة.
+   شكل وقياس بس: مفيش أي وظيفة ولا بيانات بتتغيّر. لو حصل أي خطأ التطبيق بيشتغل زي ما هو. */
 (function(){
   try{
     if(window.__cfPrintFix)return;window.__cfPrintFix=1;
     var css=
+    '.oc:has([data-act="oprint"]) .rcwrap{display:none!important}'+
     '#opr .opbar{background:#3B1F7A!important}'+
     '#opr .opbar .go{color:#3B1F7A!important}'+
     '#opr .sheet,#opr .sheet *{color:#111!important;background-image:none!important;box-shadow:none!important}'+
@@ -34,6 +37,44 @@
     });
     window.addEventListener('afterprint',function(){
       [].slice.call(document.querySelectorAll('.cf-nop')).forEach(function(el){el.classList.remove('cf-nop')});
+    });
+  }catch(e){}
+
+  /* ===== قياس السرعة: افتح الموقع بـ ?perf=1 ===== */
+  try{
+    if(!/[?&]perf=1/.test(location.search))return;
+    var LT=0,LN=0,ready=0,t0=performance.now();
+    try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){LN++;LT+=e.duration})}).observe({type:'longtask',buffered:true})}catch(e){}
+    var iv=setInterval(function(){
+      try{
+        var m=document.getElementById('main');
+        if(!ready&&typeof ME!=='undefined'&&ME&&m&&!/جاري التحميل/.test(m.textContent||'')){ready=Math.round(performance.now());clearInterval(iv)}
+      }catch(e){}
+    },100);
+    window.addEventListener('load',function(){
+      setTimeout(function(){
+        var nav=performance.getEntriesByType('navigation')[0]||{};
+        var fcp=(performance.getEntriesByType('paint').filter(function(p){return p.name==='first-contentful-paint'})[0]||{}).startTime;
+        var js=performance.getEntriesByType('resource').filter(function(r){return /\.js(\?|$)/.test(r.name)});
+        var tot=0;js.forEach(function(r){tot+=(r.transferSize||r.encodedBodySize||0)});
+        var big=js.slice().sort(function(a,b){return (b.decodedBodySize||0)-(a.decodedBodySize||0)}).slice(0,5);
+        var slow=js.slice().sort(function(a,b){return (b.responseEnd-b.startTime)-(a.responseEnd-a.startTime)}).slice(0,5);
+        var nm=function(r){return r.name.split('/').pop().split('?')[0]};
+        var L=[
+          'أول ظهور: '+Math.round(fcp||0)+' ms',
+          'تحميل الصفحة كاملة: '+Math.round(nav.loadEventEnd||performance.now())+' ms',
+          'جاهزية التطبيق (بعد الدخول): '+(ready?ready+' ms':'لسه'),
+          'عدد ملفات JS: '+js.length+' · المنقول: '+Math.round(tot/1024)+' KB',
+          'مهام تقيلة (>50ms): '+LN+' · إجماليها: '+Math.round(LT)+' ms',
+          'أكبر الملفات: '+big.map(function(r){return nm(r)+' '+Math.round((r.decodedBodySize||0)/1024)+'KB'}).join(' | '),
+          'أبطأ تحميل: '+slow.map(function(r){return nm(r)+' '+Math.round(r.responseEnd-r.startTime)+'ms'}).join(' | ')
+        ];
+        var d=document.createElement('div');
+        d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;background:#241947;color:#fff;border-radius:14px;padding:12px 14px;font:13px/1.8 system-ui,sans-serif;direction:rtl;max-height:60vh;overflow:auto';
+        d.innerHTML='<b>قياس السرعة</b><br>'+L.map(function(x){return x.replace(/&/g,'&amp;').replace(/</g,'&lt;')}).join('<br>')+'<br><button type="button" style="margin-top:8px;padding:8px 14px;border:0;border-radius:10px;background:#FBBC0E;color:#241947;font-weight:700">إغلاق</button>';
+        d.querySelector('button').onclick=function(){d.remove()};
+        document.body.appendChild(d);
+      },4000);
     });
   }catch(e){}
 })();
