@@ -8,6 +8,7 @@
   const st = document.createElement('style');
   st.textContent = `
   #bell .bdot{display:none!important}
+  #sp-fab{display:none!important}
   .bdot2{position:absolute;top:-4px;right:-4px;background:#c0392b;color:#fff;border-radius:99px;font-size:11px;min-width:18px;padding:0 5px;text-align:center;line-height:18px}
   #ntfp{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding-bottom:40px}
   #ntfp .ah{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-size:18px}
@@ -131,7 +132,9 @@
     const b = document.getElementById('bell'); if (!b) return;
     let d = b.querySelector('.bdot2');
     if (!d) { d = document.createElement('span'); d.className = 'bdot2'; b.appendChild(d); }
-    const n = unread(); d.textContent = n > 9 ? '9+' : n; d.hidden = !n;
+    const n = unread(), tx = String(n > 9 ? '9+' : n);
+    if (d.textContent !== tx) d.textContent = tx;
+    if (d.hidden !== !n) d.hidden = !n;
   }
 
   /* صفحة الإشعارات */
