@@ -2,7 +2,6 @@
 (function () {
   'use strict';
   const getME = () => { try { return ME; } catch (e) { return null; } };
-  const getORD = () => { try { return ORD; } catch (e) { return null; } };
   const E = s => { try { return esc(s); } catch (e) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); } };
 
   const st = document.createElement('style');
@@ -33,6 +32,7 @@
     if (!m) return false;
     try { list = JSON.parse(localStorage.getItem(K('l')) || '[]'); } catch (e) { list = []; }
     try { const a = localStorage.getItem(K('a')); ann = a === null ? null : new Set(JSON.parse(a)); } catch (e) { ann = null; }
+    try { const x = localStorage.getItem(K('s')); snap = x ? JSON.parse(x) : null; } catch (e) { snap = null; }
     return true;
   }
   function save() {
@@ -106,87 +106,33 @@
     cancelled: 'تم إلغاء الطلب'
   };
   const WH = { cancelled: 'تم إلغاء الطلب', received: 'الصيدلية استلمت الطلب' };
-  function tickOrders() {
-    if (!sync()) return;
-    const m = getME(), arr = getORD();
-    if (!Array.isArray(arr)) return;
-    if (snap === null) {
-      if (!arr.length && Date.now() - t0 < 25000) return;
-      snap = {}; arr.forEach(o => { snap[o.id] = o.status; });
-      return;
-    }
-    arr.forEach(o => {
-      const old = snap[o.id];
-      snap[o.id] = o.status;
-      if (m.role === 'warehouse') {
-        if (old === undefined) add({ title: '🛒 طلب جديد', msg: 'وصلك طلب جديد', no: o.order_no, at: new Date().toISOString() });
-        else if (old !== o.status && WH[o.status]) add({ title: '📦 تحديث طلب', msg: WH[o.status], no: o.order_no, at: new Date().toISOString() });
-      } else if (m.role === 'pharmacy') {
-        if (old !== undefined && old !== o.status && PH[o.status]) add({ title: '📦 تحديث طلب', msg: PH[o.status], no: o.order_no, at: new Date().toISOString() });
-      }
-    });
+  let busyO = false;
+  async function tickOrders() {
+    if (busyO || !sync()) return;
+    const m = getME();
+    if (m.role !== 'warehouse' && m.role !== 'pharmacy') return;
+    busyO = true;
+    try {
+      const r = await sb.rpc('my_orders');
+      if (!r || r.error || !Array.isArray(r.data)) return;
+      const first = snap === null;
+      if (first) snap = {};
+      r.data.forEach(o => {
+        const old = snap[o.id];
+        snap[o.id] = o.status;
+        if (first) return;
+        if (m.role === 'warehouse') {
+          if (old === undefined) add({ title: '🛒 طلب جديد', msg: 'وصلك طلب جديد', no: o.order_no, at: new Date().toISOString() });
+          else if (old !== o.status && WH[o.status]) add({ title: '📦 تحديث طلب', msg: WH[o.status], no: o.order_no, at: new Date().toISOString() });
+        } else if (old !== undefined && old !== o.status && PH[o.status]) {
+          add({ title: '📦 تحديث طلب', msg: PH[o.status], no: o.order_no, at: new Date().toISOString() });
+        }
+      });
+      try { localStorage.setItem(K('s'), JSON.stringify(snap)); } catch (e) { }
+    } catch (e) { } finally { busyO = false; }
   }
 
   /* الشارة على الجرس */
   function paintBadge() {
     const b = document.getElementById('bell'); if (!b) return;
-    let d = b.querySelector('.bdot2');
-    if (!d) { d = document.createElement('span'); d.className = 'bdot2'; b.appendChild(d); }
-    const n = unread(), tx = String(n > 9 ? '9+' : n);
-    if (d.textContent !== tx) d.textContent = tx;
-    if (d.hidden !== !n) d.hidden = !n;
-  }
-
-  /* صفحة الإشعارات */
-  function drawPanel() {
-    let p = document.getElementById('ntfp');
-    if (!p) {
-      p = document.createElement('div'); p.id = 'ntfp'; document.body.appendChild(p);
-      p.addEventListener('click', e => {
-        const t = e.target.closest('[data-n]'); if (!t) return;
-        const k = t.dataset.n;
-        if (k === 'close') { isOpen = false; p.remove(); return; }
-        if (k === 'clear') { if (!confirm('مسح كل الإشعارات؟')) return; list = []; save(); paintBadge(); drawPanel(); return; }
-        if (k === 'ann') {
-          isOpen = false; p.remove();
-          const b = document.getElementById('bell');
-          try { if (b && b.onclick) b.onclick(); } catch (x) { }
-        }
-      });
-    }
-    const items = list.length ? list.map(n =>
-      '<div class="card ' + (n.wasUnread ? 'nu' : '') + '"><div class="nh"><b>' + E(n.title) + '</b>' +
-      (n.no ? '<span class="nno">#' + E(n.no) + '</span>' : '') + '</div>' +
-      '<div class="nm">' + E(n.msg || '') + '</div><div class="muted">' + E(ago(n.at)) + '</div></div>').join('')
-      : '<p class="muted">لا توجد إشعارات بعد.</p>';
-    p.innerHTML = '<div class="ah"><b>🔔 الإشعارات</b><button type="button" data-n="close">✕</button></div><div class="ab">' +
-      '<div class="nbar"><button type="button" data-n="ann">📢 العروض والرسائل</button>' +
-      (list.length ? '<button type="button" data-n="clear">مسح الكل</button>' : '') + '</div>' + items + '</div>';
-  }
-  function openPanel() {
-    if (!sync()) return;
-    list.forEach(n => { n.wasUnread = !n.read; n.read = true; });
-    save(); paintBadge();
-    isOpen = true; drawPanel();
-    list.forEach(n => { n.wasUnread = false; });
-  }
-
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('#bell');
-    if (!b || !getME()) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-    openPanel();
-  }, true);
-
-  let raf = 0;
-  try {
-    new MutationObserver(() => {
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (getME()) paintBadge(); });
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) { }
-
-  setInterval(tickOrders, 4000);
-  setInterval(pollAnn, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollAnn(); tickOrders(); } });
-  setTimeout(pollAnn, 3000);
-})();
+    let d = b.q
