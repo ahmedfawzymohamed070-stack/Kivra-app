@@ -135,4 +135,64 @@
   /* الشارة على الجرس */
   function paintBadge() {
     const b = document.getElementById('bell'); if (!b) return;
-    let d = b.q
+    let d = b.querySelector('.bdot2');
+    if (!d) { d = document.createElement('span'); d.className = 'bdot2'; b.appendChild(d); }
+    const n = unread(), tx = String(n > 9 ? '9+' : n);
+    if (d.textContent !== tx) d.textContent = tx;
+    if (d.hidden !== !n) d.hidden = !n;
+  }
+
+  /* صفحة الإشعارات */
+  function drawPanel() {
+    let p = document.getElementById('ntfp');
+    if (!p) {
+      p = document.createElement('div'); p.id = 'ntfp'; document.body.appendChild(p);
+      p.addEventListener('click', e => {
+        const t = e.target.closest('[data-n]'); if (!t) return;
+        const k = t.dataset.n;
+        if (k === 'close') { isOpen = false; p.remove(); return; }
+        if (k === 'clear') { if (!confirm('مسح كل الإشعارات؟')) return; list = []; save(); paintBadge(); drawPanel(); return; }
+        if (k === 'ann') {
+          isOpen = false; p.remove();
+          const b = document.getElementById('bell');
+          try { if (b && b.onclick) b.onclick(); } catch (x) { }
+        }
+      });
+    }
+    const items = list.length ? list.map(n =>
+      '<div class="card ' + (n.wasUnread ? 'nu' : '') + '"><div class="nh"><b>' + E(n.title) + '</b>' +
+      (n.no ? '<span class="nno">#' + E(n.no) + '</span>' : '') + '</div>' +
+      '<div class="nm">' + E(n.msg || '') + '</div><div class="muted">' + E(ago(n.at)) + '</div></div>').join('')
+      : '<p class="muted">لا توجد إشعارات بعد.</p>';
+    p.innerHTML = '<div class="ah"><b>🔔 الإشعارات</b><button type="button" data-n="close">✕</button></div><div class="ab">' +
+      '<div class="nbar"><button type="button" data-n="ann">📢 العروض والرسائل</button>' +
+      (list.length ? '<button type="button" data-n="clear">مسح الكل</button>' : '') + '</div>' + items + '</div>';
+  }
+  function openPanel() {
+    if (!sync()) return;
+    list.forEach(n => { n.wasUnread = !n.read; n.read = true; });
+    save(); paintBadge();
+    isOpen = true; drawPanel();
+    list.forEach(n => { n.wasUnread = false; });
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#bell');
+    if (!b || !getME()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    openPanel();
+  }, true);
+
+  let raf = 0;
+  try {
+    new MutationObserver(() => {
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (getME()) paintBadge(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) { }
+
+  setInterval(tickOrders, 15000);
+  setTimeout(tickOrders, 4000);
+  setInterval(pollAnn, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollAnn(); tickOrders(); } });
+  setTimeout(pollAnn, 3000);
+})();
