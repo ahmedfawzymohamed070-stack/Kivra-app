@@ -97,3 +97,13 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow(url);
   }));
 });
+// فتح القسم الخاص بالإشعار
+self.addEventListener('notificationclick', e => {
+  const text = e.notification.title + ' ' + (e.notification.body || '');
+  e.waitUntil((async () => {
+    const box = await caches.open('cf-open');
+    await box.put('/cf-open', new Response(JSON.stringify({ text, at: Date.now() })));
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    list.forEach(c => c.postMessage({ t: 'cf-open' }));
+  })());
+});
