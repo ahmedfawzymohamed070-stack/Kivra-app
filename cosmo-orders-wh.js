@@ -72,6 +72,19 @@
         if(hide){if(!c.el.hasAttribute('data-cfw-hide'))c.el.setAttribute('data-cfw-hide','1')}
         else if(c.el.hasAttribute('data-cfw-hide'))c.el.removeAttribute('data-cfw-hide');
       });
+      if(k==='cart'){
+        var send=m.querySelector('[data-act="placeo"]'),tot=send&&send.closest('.card');
+        cs.forEach(function(c){
+          var bs=c.el.querySelectorAll('b');
+          for(var j=0;j<bs.length;j++){
+            var tx=(bs[j].textContent||'').trim();
+            if(tx.indexOf('إجمالي المخزن')!==0)continue;
+            var p=bs[j].parentNode,tg=(p&&p!==c.el&&(p.textContent||'').trim()===tx)?p:bs[j];
+            if(SEL.cart)tg.removeAttribute('data-cfw-hide');else tg.setAttribute('data-cfw-hide','1');
+          }
+        });
+        if(tot){if(SEL.cart)tot.setAttribute('data-cfw-hide','1');else tot.removeAttribute('data-cfw-hide')}
+      }
     }catch(e){}
   }
   function sched(){if(!timer)timer=setTimeout(run,150)}
