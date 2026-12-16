@@ -150,3 +150,11 @@
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
+/* تنبيه لما يكون فيه تحديث جديد للتطبيق (من sw.js) */
+(function () {
+  try {
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.t === 'cf-upd') { try { toast('🔄 فيه تحديث جديد للتطبيق. اعمل ريفريش'); } catch (x) { } }
+    });
+  } catch (e) { }
+})();
