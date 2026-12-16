@@ -42,6 +42,38 @@
     }
     return out;
   }
+  var DISC=null,discBusy=false,discTry=0;
+  function loadDisc(){
+    if(discBusy||(Date.now()-discTry<30000))return;
+    try{
+      if(typeof sb==='undefined'||typeof ME==='undefined'||!ME||ME.role!=='pharmacy'||ME.status!=='approved')return;
+      discBusy=true;discTry=Date.now();
+      sb.rpc('get_offer_discounts').then(function(r){
+        discBusy=false;
+        if(r&&!r.error&&Array.isArray(r.data)){DISC={};r.data.forEach(function(x){DISC[String(x.id)]={pub:Number(x.public_price),disc:Number(x.disc)}});sched()}
+      },function(){discBusy=false});
+    }catch(e){discBusy=false}
+  }
+  function paintDisc(cs){
+    var need=false;
+    cs.forEach(function(c){
+      var dels=c.el.querySelectorAll('[data-act="rmc"]');
+      for(var i=0;i<dels.length;i++){
+        var del=dels[i],item=del.closest('.item')||del.parentNode;
+        if(!item||item.hasAttribute('data-cfw-d'))continue;
+        if((item.textContent||'').indexOf('خصم')>-1){item.setAttribute('data-cfw-d','1');continue}
+        var d=DISC&&DISC[String(del.getAttribute('data-id'))];
+        if(!d){need=true;continue}
+        item.setAttribute('data-cfw-d','1');
+        if(!(d.disc>0))continue;
+        var info=item.querySelector('div');if(!info)continue;
+        var x=document.createElement('div');
+        x.innerHTML='<s class="muted">'+money(d.pub)+'</s> <span class="badge approved" style="font-size:13px;font-weight:700">خصم '+(+d.disc.toFixed(1))+'%</span>';
+        info.appendChild(x);
+      }
+    });
+    if(need)loadDisc();
+  }
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
   function run(){
     timer=null;
@@ -52,6 +84,7 @@
       if(!k){if(old)old.remove();return}
       var cs=k==='ord'?orderCards(m):cartCards(m);
       if(!cs.length){if(old)old.remove();return}
+      if(k==='cart')paintDisc(cs);
       var names=[],cnt={};
       cs.forEach(function(c){if(!cnt[c.key]){cnt[c.key]=0;names.push(c.key)}cnt[c.key]++});
       if(names.length<2){if(old)old.remove();cs.forEach(function(c){c.el.removeAttribute('data-cfw-hide')});return}
@@ -84,6 +117,8 @@
           }
         });
         if(tot){if(SEL.cart)tot.setAttribute('data-cfw-hide','1');else tot.removeAttribute('data-cfw-hide')}
+        var so=m.querySelectorAll('.cf-sendone');
+        for(var q=0;q<so.length;q++){if(SEL.cart)so[q].removeAttribute('data-cfw-hide');else so[q].setAttribute('data-cfw-hide','1')}
       }
     }catch(e){}
   }
