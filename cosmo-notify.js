@@ -56,7 +56,30 @@
   let AC = null;
   const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } };
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
-  function beep() {
+    function beep() {
+    try {
+      if (!AC) return beepOld();
+      const nt = AC.currentTime + 0.02;
+      const master = AC.createGain(); master.gain.value = 0.9;
+      const dly = AC.createDelay(); dly.delayTime.value = 0.2;
+      const fb = AC.createGain(); fb.gain.value = 0.3;
+      const wet = AC.createGain(); wet.gain.value = 0.3;
+      dly.connect(fb); fb.connect(dly);
+      master.connect(AC.destination); master.connect(dly); dly.connect(wet); wet.connect(AC.destination);
+      [[659.25, 0, 0.9, 0.4], [783.99, 0.55, 0.9, 0.4], [987.77, 1.1, 1.6, 0.42]].forEach(([f, s, dur, vol]) => {
+        const o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain(), t = nt + s;
+        o.type = 'sine'; o.frequency.value = f;
+        l.frequency.value = 5.5; lg.gain.value = f * 0.012;
+        l.connect(lg); lg.connect(o.frequency);
+        o.connect(g); g.connect(master);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.start(t); l.start(t); o.stop(t + dur + 0.05); l.stop(t + dur + 0.05);
+      });
+    } catch (e) { beepOld(); }
+  }
+  function beepOld() {
     try {
       if (!AC) return;
       const t0 = AC.currentTime + 0.02;
