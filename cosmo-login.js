@@ -68,7 +68,7 @@
       }
     }catch(e){}
   }
-  function schedule(){if(!timer)timer=setTimeout(run,300)}
+  function schedule(){if(!timer)timer=setTimeout(run,cur?300:0)}
   mo=new MutationObserver(schedule);
   mo.observe(document.documentElement,{childList:true,subtree:true});
   iv=setInterval(schedule,1500);
