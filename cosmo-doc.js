@@ -140,8 +140,33 @@
     return { n: n, p: p };
   }
 
+  /* لو سعر المستهلك مش جوه بيانات الطلب، بنجيبه من جدول order_items */
+  async function withPublic(o) {
+    var it = (o.items || []).map(function (i) { return Object.assign({}, i); });
+    if (it.every(function (i) { return i.public_price != null; })) return it;
+    try {
+      var r = await sb.from('order_items').select('*').eq('order_id', o.id);
+      var rows = r.data || [];
+      var used = {};
+      it.forEach(function (i) {
+        if (i.public_price != null) return;
+        var k = -1;
+        for (var idx = 0; idx < rows.length; idx++) {
+          var x = rows[idx];
+          if (used[idx]) continue;
+          var q = x.qty != null ? x.qty : x.quantity;
+          if (Number(x.unit_price) === Number(i.unit_price) && Number(q) === Number(i.qty) &&
+              (!x.name || String(x.name) === String(i.name))) { k = idx; break; }
+        }
+        if (k > -1) { used[k] = 1; i.public_price = rows[k].public_price; }
+      });
+    } catch (e) { }
+    return it;
+  }
+
   async function open(o) {
     var drv = await driverOf(o);
+    try { var its = await withPublic(o); o = Object.assign({}, o, { items: its }); } catch (e) { }
     closeDoc();
     var box = document.createElement('div');
     box.id = 'rcpt';
