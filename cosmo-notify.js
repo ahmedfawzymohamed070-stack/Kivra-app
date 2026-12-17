@@ -58,7 +58,7 @@
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
     function beep() {
     try {
-      if (!AC) return beepOld();
+      return beepOld();
       const nt = AC.currentTime + 0.02;
       const master = AC.createGain(); master.gain.value = 0.9;
       const dly = AC.createDelay(); dly.delayTime.value = 0.2;
