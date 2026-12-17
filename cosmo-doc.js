@@ -99,6 +99,8 @@
       '<div class="cd-sum' + (wh ? '' : ' big') + '" id="cd-ord"><span>' + (wh ? 'إجمالي الطلب (' + qty + ' قطعة)' : 'إجمالي الطلب') + '</span><span>' + M(t.after) + '</span></div>' +
       '<div class="cd-sum cd-off" id="cd-pv"><span>حساب سابق</span><span id="cd-pvv"></span></div>' +
       '<div class="cd-sum big cd-off" id="cd-gt"><span>الإجمالي المطلوب</span><span id="cd-gtv"></span></div>' +
+      '<div class="cd-sum cd-off" id="cd-pd"><span>المدفوع</span><span id="cd-pdv"></span></div>' +
+      '<div class="cd-sum big cd-off" id="cd-rm"><span>المتبقي</span><span id="cd-rmv"></span></div>' +
       driver +
       (wh ? '<div class="cd-sg"><div>توقيع المخزن</div><div>اسم وتوقيع المستلم</div><div>التاريخ</div></div>' : '') +
       '<div class="cd-ft">' + (wh
@@ -108,13 +110,18 @@
   }
 
   function applyPrev(box, after) {
-    var v = parseFloat(box.querySelector('#cd-prev').value);
-    var on = v > 0;
-    box.querySelector('#cd-pv').classList.toggle('cd-off', !on);
-    box.querySelector('#cd-gt').classList.toggle('cd-off', !on);
-    if (on) {
-      box.querySelector('#cd-pvv').textContent = M(v);
-      box.querySelector('#cd-gtv').textContent = M(after + v);
+    var pv = parseFloat(box.querySelector('#cd-prev').value) || 0;
+    var pd = parseFloat(box.querySelector('#cd-paid').value) || 0;
+    function tog(id, on) { box.querySelector(id).classList.toggle('cd-off', !on); }
+    tog('#cd-pv', pv > 0); tog('#cd-gt', pv > 0);
+    tog('#cd-pd', pd > 0); tog('#cd-rm', pd > 0);
+    if (pv > 0) {
+      box.querySelector('#cd-pvv').textContent = M(pv);
+      box.querySelector('#cd-gtv').textContent = M(after + pv);
+    }
+    if (pd > 0) {
+      box.querySelector('#cd-pdv').textContent = M(pd);
+      box.querySelector('#cd-rmv').textContent = M(after + pv - pd);
     }
   }
 
@@ -172,13 +179,14 @@
     box.id = 'rcpt';
     box.innerHTML =
       '<div class="cd-bar"><button type="button" data-cdp="1">🖨️ طباعة / حفظ PDF</button><button type="button" class="g" data-cdx="1">إغلاق</button></div>' +
-      '<div class="cd-tip"><span>لو فيه حساب قديم اكتبه هنا يظهر في المستند:</span>' +
+      '<div class="cd-tip"><span>لو فيه حساب قديم أو مبلغ مدفوع اكتبهم هنا يظهروا في المستند:</span>' +
       '<input id="cd-prev" type="number" inputmode="decimal" min="0" step="0.01" placeholder="حساب سابق (ج.م)">' +
+      '<input id="cd-paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المدفوع (ج.م)">' +
       '<span>للحفظ PDF دوس "طباعة" واختار <b>حفظ كـ PDF</b>.</span><span style="font-size:11px;color:#999">تشخيص: ' + DBG + '</span></div>' + docHtml(o, drv);
     document.body.appendChild(box);
     box.scrollTop = 0;
     var after = sums(o.items || [], o.total).after;
-    box.addEventListener('input', function (e) { if (e.target.id === 'cd-prev') applyPrev(box, after); });
+    box.addEventListener('input', function (e) { if (e.target.id === 'cd-prev' || e.target.id === 'cd-paid') applyPrev(box, after); });
     box.addEventListener('click', function (e) {
       if (e.target.closest('[data-cdp]')) printDoc(serial(o.order_no));
       else if (e.target.closest('[data-cdx]')) closeDoc();
