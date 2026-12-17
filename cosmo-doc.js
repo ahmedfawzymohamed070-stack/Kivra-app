@@ -141,12 +141,14 @@
   }
 
   /* لو سعر المستهلك مش جوه بيانات الطلب، بنجيبه من جدول order_items */
+  var DBG = '';
   async function withPublic(o) {
     var it = (o.items || []).map(function (i) { return Object.assign({}, i); });
-    if (it.every(function (i) { return i.public_price != null; })) return it;
+    if (it.every(function (i) { return i.public_price != null; })) { DBG = 'موجود في الطلب'; return it; }
     try {
       var r = await sb.from('order_items').select('*').eq('order_id', o.id);
       var rows = r.data || [];
+      DBG = 'صفوف=' + rows.length + (r.error ? ' خطأ=' + r.error.message : '');
       var used = {};
       it.forEach(function (i) {
         if (i.public_price != null) return;
@@ -155,12 +157,11 @@
           var x = rows[idx];
           if (used[idx]) continue;
           var q = x.qty != null ? x.qty : x.quantity;
-          if (Number(x.unit_price) === Number(i.unit_price) && Number(q) === Number(i.qty) &&
-              (!x.name || String(x.name) === String(i.name))) { k = idx; break; }
+          if (Number(x.unit_price) === Number(i.unit_price) && Number(q) === Number(i.qty)) { k = idx; break; }
         }
         if (k > -1) { used[k] = 1; i.public_price = rows[k].public_price; }
       });
-    } catch (e) { }
+    } catch (e) { DBG = 'استثناء=' + (e && e.message); }
     return it;
   }
 
@@ -174,7 +175,7 @@
       '<div class="cd-bar"><button type="button" data-cdp="1">🖨️ طباعة / حفظ PDF</button><button type="button" class="g" data-cdx="1">إغلاق</button></div>' +
       '<div class="cd-tip"><span>لو فيه حساب قديم اكتبه هنا يظهر في المستند:</span>' +
       '<input id="cd-prev" type="number" inputmode="decimal" min="0" step="0.01" placeholder="حساب سابق (ج.م)">' +
-      '<span>للحفظ PDF دوس "طباعة" واختار <b>حفظ كـ PDF</b>.</span></div>' + docHtml(o, drv);
+      '<span>للحفظ PDF دوس "طباعة" واختار <b>حفظ كـ PDF</b>.</span><span style="font-size:11px;color:#999">تشخيص: ' + DBG + '</span></div>' + docHtml(o, drv);
     document.body.appendChild(box);
     box.scrollTop = 0;
     var after = sums(o.items || [], o.total).after;
