@@ -6,6 +6,8 @@ if(typeof sb==='undefined'||typeof app==='undefined') return;
 
 var KEY='kivra_gx_cart', PID='', RUN=false;
 
+var STORE=/[?&]store=[^&]/.test(location.search);
+
 /* نخبي الشاشة لحد ما نقرر (زائر ولا مسجّل) عشان صفحة الدخول ما تلمعش */
 
 var hs=document.createElement('style'); hs.id='gx-h'; hs.textContent='#app{visibility:hidden}'; document.head.appendChild(hs);
@@ -114,6 +116,8 @@ try{ new MutationObserver(function(){
 
 var c=document.querySelector('main.narrow');
 
+if(c&&!STORE) unhide();
+
 if(c&&!c.querySelector('[data-act="gbrowse"]')) c.insertAdjacentHTML('beforeend','<p><a href="#" data-act="gbrowse" style="color:var(--p)">تصفح الصيدليات بدون حساب</a></p>');
 
 }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
@@ -160,7 +164,13 @@ sb.auth.getSession().then(function(r){
 
 if(r&&r.data&&r.data.session){ unhide(); restore(); return; }
 
-setTimeout(guestBoot,250);
+/* الزائر يبدأ بصفحة الدخول (من boot)، إلا لو فاتح رابط صيدلية ?store= فيدخل المتجر بعد ما boot يخلص */
+
+if(!STORE) return;
+
+var go=function(){ setTimeout(guestBoot,400); };
+
+if(document.readyState==='complete') go(); else window.addEventListener('load',go);
 
 }).catch(unhide);
 
