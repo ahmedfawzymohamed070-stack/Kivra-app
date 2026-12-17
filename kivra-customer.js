@@ -36,6 +36,7 @@
   async function showShops(m){
     CUR=null;
     PH=ok(await sb.rpc('store_list_pharmacies'))||[];
+    if(!m||!m.isConnected) return; // الصفحة اتغيرت أثناء التحميل
     m.innerHTML=`<div class="card"><h2>صيدليات متاحة</h2>
     <input id="cq" placeholder="ابحث باسم الصيدلية أو العنوان"><div id="cl" style="margin-top:8px"></div></div>`;
     $('#cq').oninput=drawShops; drawShops();
