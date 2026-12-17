@@ -127,7 +127,8 @@ function paintDrawer() {
     return '<button type="button" class="' + (b.classList.contains('on') ? 'on' : '') + '" data-kv="go" data-t="' + esc(t) + '">' +
       (P[t] ? ic(t, 22) : '<span class="kv-emo">' + esc(emo) + '</span>') + '<span class="kv-lb">' + esc(cl.textContent.trim()) + '</span></button>';
   });
-  var hasHome = list.some(function (x) { return x.indexOf('data-t="home"') > -1; });
+  /* تعديل: زرار "الرئيسية" ما يتضافش غير لو الدور ده عنده صفحة رئيسية فعلاً (العميل والزائر الرئيسية بتاعتهم هي الصيدليات) */
+  var hasHome = list.some(function (x) { return x.indexOf('data-t="home"') > -1; }) || typeof (V[ME.role] || {}).home !== 'function';
   var items = (hasHome ? '' : '<button type="button" class="' + (TAB === 'home' ? 'on' : '') + '" data-kv="go" data-t="home">' + ic('home', 22) + '<span class="kv-lb">الرئيسية</span></button>') + list.join('');
   d.innerHTML = '<div class="kv-dh"><div class="kv-av">' + esc((ME.business_name || '?').trim().charAt(0)) + '</div><div class="kv-dn"><b>' + esc(ME.business_name) + '</b><span>' + esc(ROLE[ME.role]) + '</span></div></div>' +
     '<div class="kv-dl">' + items + '</div><div class="kv-df"><button type="button" data-act="logout">' + ic('out', 22) + '<span class="kv-lb">تسجيل الخروج</span></button></div>';
