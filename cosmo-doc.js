@@ -146,7 +146,7 @@
     var it = (o.items || []).map(function (i) { return Object.assign({}, i); });
     if (it.every(function (i) { return i.public_price != null; })) { DBG = 'موجود في الطلب'; return it; }
     try {
-      var r = await sb.from('order_items').select('*').eq('order_id', o.id);
+      var r = await sb.rpc('order_items_public', { p_order_id: o.id });
       var rows = r.data || [];
       DBG = 'صفوف=' + rows.length + (r.error ? ' خطأ=' + r.error.message : '');
       var used = {};
@@ -154,10 +154,9 @@
         if (i.public_price != null) return;
         var k = -1;
         for (var idx = 0; idx < rows.length; idx++) {
-          var x = rows[idx];
           if (used[idx]) continue;
-          var q = x.qty != null ? x.qty : x.quantity;
-          if (Number(x.unit_price) === Number(i.unit_price) && Number(q) === Number(i.qty)) { k = idx; break; }
+          var x = rows[idx];
+          if (Number(x.unit_price) === Number(i.unit_price) && Number(x.qty) === Number(i.qty)) { k = idx; break; }
         }
         if (k > -1) { used[k] = 1; i.public_price = rows[k].public_price; }
       });
