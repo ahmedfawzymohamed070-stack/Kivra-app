@@ -9,8 +9,7 @@
   var css='[data-cfw-hide]{display:none!important}'+
     '.cfw-bar{display:flex;gap:0;overflow-x:auto;white-space:nowrap;margin:0 0 12px;border-bottom:1px solid #e6dff5;-webkit-overflow-scrolling:touch;background:#fff;border-radius:12px 12px 0 0}'+
     '.cfw-bar button{flex:none;background:none!important;color:#7d6a85!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 16px!important;font-size:14px!important;font-weight:600;border-bottom:3px solid transparent!important}'+
-    '.cfw-bar button.on{color:#3B1F7A!important;font-weight:800;border-bottom-color:#3B1F7A!important}'+
-    '[data-cfw-disc]::after{content:attr(data-cfw-disc);display:block;flex:0 0 100%;box-sizing:border-box;margin-top:6px;padding:5px 12px;border-radius:10px;background:#d8f3e8;color:#0a5a41;font-size:15px;font-weight:700}';
+    '.cfw-bar button.on{color:#3B1F7A!important;font-weight:800;border-bottom-color:#3B1F7A!important}';
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
   function kind(){
     try{
@@ -67,7 +66,10 @@
         if(!d){need=true;continue}
         item.setAttribute('data-cfw-d','1');
         if(!(d.disc>0))continue;
-        item.setAttribute('data-cfw-disc','خصم '+(+d.disc.toFixed(1))+'%  ·  السعر العام '+money(d.pub));
+        var info=item.querySelector('div');if(!info)continue;
+        var x=document.createElement('div');
+        x.innerHTML='<s class="muted">'+money(d.pub)+'</s> <span class="badge approved" style="font-size:13px;font-weight:700">خصم '+(+d.disc.toFixed(1))+'%</span>';
+        info.appendChild(x);
       }
     });
     if(need)loadDisc();
