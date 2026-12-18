@@ -53,6 +53,32 @@ nav .ico{font-size:21px;line-height:1.2}
 nav .cnt{position:absolute;top:2px;left:50%;margin-left:8px;background:var(--p2);color:#fff;border-radius:99px;font-size:10px;padding:0 6px}
 #toast{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2a1830;color:#fff;padding:10px 16px;border-radius:12px;max-width:90%;z-index:9}
 </style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OneSignal) {
+  await OneSignal.init({
+    appId: "dc749a28-29b6-4144-b058-6ba98574c00a",
+    safari_web_id: "web.onesignal.auto.0f4ef0fc-d020-4184-9066-253532c318fc",
+    serviceWorkerPath: "sw.js",
+    notifyButton: { enable: false },
+    promptOptions: {
+      slidedown: {
+        prompts: [{
+          type: "push",
+          autoPrompt: true,
+          text: {
+            actionMessage: "عايز توصلك إشعارات الطلبات والعروض؟",
+            acceptButton: "سماح",
+            cancelButton: "لاحقًا"
+          },
+          delay: { pageViews: 1, timeDelay: 3 }
+        }]
+      }
+    }
+  });
+});
+</script>
 </head>
 <body>
 <div id="app"></div>
@@ -486,7 +512,6 @@ document.addEventListener('click',e=>{
   <script src="/polish-pages.js"></script>
   <script src="/polish-warehouse.js"></script>
   <script src="/polish-mine.js"></script>
-  <script src="/push-enable.js?v=3"></script>
   <script src="/polish-logo.js"></script>
   <script src="/polish-statement.js"></script>
   <script src="/app-icon.js"></script>
