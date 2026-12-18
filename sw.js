@@ -1,3 +1,5 @@
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
 // Service worker: تثبيت كتطبيق + الإشعارات + تخزين ملفات الواجهة (JS/CSS/صور/خطوط) عشان التطبيق يفتح أسرع.
 // بيانات الطلبات والأرقام (Supabase) عمرها ما بتتخزن. لو عايز تفرض تحديث الكل دلوقتي: غيّر VER (مثلا v2).
 const VER = 'v1';
@@ -74,30 +76,7 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-// استقبال الإشعارات (Web Push) وعرضها بصوت الإشعارات الافتراضي للموبايل
-self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'CosmoFast', {
-    body: d.body || '',
-    icon: '/icon-192.png',
-    tag: d.tag || 'kivra',
-    renotify: true,
-    vibrate: [200, 100, 200],
-    data: { url: d.url || '/' }
-  }));
-});
-
-// الضغط على الإشعار يفتح التطبيق
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || '/';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
-    return self.clients.openWindow(url);
-  }));
-});
-// فتح القسم الخاص بالإشعار
+// فتح القسم الخاص بالإشعار (OneSignal هو اللي بيعرض الإشعار وبيفتح التطبيق)
 self.addEventListener('notificationclick', e => {
   const text = e.notification.title + ' ' + (e.notification.body || '');
   e.waitUntil((async () => {
