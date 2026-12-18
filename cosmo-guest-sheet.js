@@ -1,13 +1,16 @@
-/* cosmo-guest-sheet.js v3 — ورقة ترحيب من تحت للزائر في صفحة الزائر العادية.
+/* cosmo-guest-sheet.js v4 — بيفتح التطبيق على صفحة الزائر (بيدوس "تصفح الصيدليات بدون حساب" لوحده) وبعدين بتطلع ورقة ترحيب من تحت.
    بتظهر بعد ثانية ونص من فتح التطبيق. "تسجيل الدخول" بيدوس زرار "دخول" بتاع التطبيق.
    إضافة فقط: لو حصل أي خطأ الورقة مبتظهرش والتطبيق يكمل عادي.
    للتجربة: افتح الموقع بإضافة ?gs=1 في آخر الرابط عشان تظهر حتى لو قفلتها قبل كده. */
 (function () {
   'use strict';
-  if (window.__cfGuestSheet3) return; window.__cfGuestSheet3 = 1;
+  if (window.__cfGuestSheet4) return; window.__cfGuestSheet4 = 1;
 
   var DELAY = 1500;
   var firstSeen = 0;
+  var loginSeen = 0;
+  var skipped = false;
+  var SKIP_DELAY = 1200;
   var dismissedNow = false;
   var force = /[?&]gs=1/.test(location.search);
 
@@ -75,6 +78,38 @@
     } catch (e) { return null; }
   }
 
+  function findBrowseLink() {
+    var list = document.querySelectorAll('a,button,[role=button],[onclick],div,span,p');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 40 || t.indexOf('تصفح الصيدليات') < 0) continue;
+      var kid = false;
+      for (var k = 0; k < el.children.length; k++) {
+        if ((el.children[k].textContent || '').indexOf('تصفح الصيدليات') > -1) { kid = true; break; }
+      }
+      if (kid) continue;
+      if (!visible(el)) continue;
+      return (el.closest && el.closest('a,button,[role=button]')) || el;
+    }
+    return null;
+  }
+
+  /* لو التطبيق فتح على صفحة الدخول: ادوس "تصفح الصيدليات بدون حساب" مرة واحدة */
+  function autoSkipToGuest() {
+    if (skipped) return;
+    var logged = false; try { logged = !!ME; } catch (e) { }
+    if (logged) return;
+    var pw = [].slice.call(document.querySelectorAll('input[type=password]')).filter(visible);
+    if (!pw.length) { loginSeen = 0; return; }
+    var typed = [].slice.call(document.querySelectorAll('input')).some(function (x) { return x.value || x === document.activeElement; });
+    if (typed) { loginSeen = 0; return; }
+    if (!loginSeen) { loginSeen = Date.now(); return; }
+    if (Date.now() - loginSeen < SKIP_DELAY) return;
+    var l = findBrowseLink();
+    if (l) { skipped = true; try { l.click(); } catch (e) { } }
+  }
+
   function close() { var s = document.getElementById('cf-gs'); if (s) s.remove(); }
 
   function show() {
@@ -102,6 +137,7 @@
 
   function ensure() {
     try {
+      autoSkipToGuest();
       if (document.getElementById('cf-gs')) {
         if (!guestState()) close();
         return;
