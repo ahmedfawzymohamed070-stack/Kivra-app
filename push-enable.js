@@ -1,7 +1,7 @@
 /* push-enable.js — زرار "تفعيل الإشعارات". بيطلب الإذن، بيشترك في Web Push، ويحفظ الاشتراك في Supabase.
    التجديد التلقائي بيتم في السكوت. الرسائل بتظهر بس لما تدوس الزرار بنفسك. */
 (function () {
-  var VAPID = 'BOz9e75LrHyl6gJCgli-_cD4ovHuarhexI2To-jJH8_zfLC0hfWlkZ1_cOdHrinCxskfhRtwoW4k9VUErwO5Ns4';
+  var VAPID = 'BJKAGEz1a_rdvSZfz7diP3zEm6dZ2BTBx-gHZN-mK2axI92W2WYtRs1g1Tcw1MbhDHOwSaimKCsVGLb0BnaKXNc';
 
   var st = document.createElement('style');
   st.textContent =
@@ -45,6 +45,14 @@
     return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   }
 
+  /* علامة بتفتكر آخر مفتاح اشتركنا بيه، عشان الأجهزة القديمة تعيد الاشتراك بالمفتاح الجديد */
+  function usedKey() {
+    try { return localStorage.getItem('push_vapid_used'); } catch (e) { return null; }
+  }
+  function markKey() {
+    try { localStorage.setItem('push_vapid_used', VAPID); } catch (e) {}
+  }
+
   var step = '';
   async function subscribeAndSave() {
     step = 'تسجيل sw.js';
@@ -53,6 +61,11 @@
     var reg = await navigator.serviceWorker.ready;
     step = 'قراءة الاشتراك الحالي';
     var sub = await reg.pushManager.getSubscription();
+    if (sub && usedKey() !== VAPID) {
+      step = 'مسح الاشتراك القديم';
+      try { await sub.unsubscribe(); } catch (e) {}
+      sub = null;
+    }
     if (!sub) {
       step = 'إنشاء اشتراك جديد';
       try {
@@ -71,6 +84,7 @@
       p_auth: j.keys.auth
     });
     if (r && r.error) throw r.error;
+    markKey();
     return true;
   }
 
