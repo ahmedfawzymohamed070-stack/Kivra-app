@@ -1,4 +1,4 @@
-/* CosmoFast: cosmo-statement.js v1 - كشف حساب لكل صيدلية (شاشة المتجر ← الحسابات) + Excel حقيقي + شيت مبيعات كل الصيدليات. قراءة بس. */
+/* CosmoFast: cosmo-statement.js v2 - كشف حساب لكل صيدلية (شاشة المتجر ← الحسابات) + Excel حقيقي + شيت مبيعات كل الصيدليات + مسحوبات من المخازن. قراءة بس. */
 (function(){try{
   var EJS='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
   var q=function(s){return document.querySelector(s)};
@@ -69,6 +69,44 @@
     });
   }
 
+
+  /* ===== مسحوبات من المخازن (من نفس دوال كشف المخازن) ===== */
+  function months(n){var r=[],d=new Date();for(var i=0;i<n;i++){var x=new Date(d.getFullYear(),d.getMonth()-i,1);r.push(x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2))}return r}
+  async function getWithdraw(ml){
+    var all=[];
+    for(var i=0;i<ml.length;i++){
+      var m=ml[i];
+      var s=await sb.rpc('admin_monthly_statement',{p_month:m+'-01'}); if(s.error) throw s.error;
+      var ws=s.data||[];
+      for(var j=0;j<ws.length;j++){
+        var w=ws[j]; if(N(w.orders_count)<=0) continue;
+        var r=await sb.rpc('admin_monthly_orders',{p_month:m+'-01',p_warehouse:w.warehouse_id}); if(r.error) throw r.error;
+        (r.data||[]).forEach(function(x){ all.push({m:m,wh:w.warehouse||'',order_no:x.order_no,pharmacy:x.pharmacy||'',received_on:x.received_on,sales:N(x.sales)}); });
+      }
+    }
+    return all;
+  }
+  function wdSheets(wb,rows,withPharm){
+    var s=sheet(wb,'مسحوبات من المخازن');
+    s.columns=withPharm?[{width:26},{width:10},{width:22},{width:14},{width:16},{width:16}]:[{width:10},{width:22},{width:14},{width:16},{width:16}];
+    hdr(s.addRow(withPharm?['الصيدلية','الشهر','المخزن','رقم الطلب','تاريخ الاستلام','قيمة الطلب']:['الشهر','المخزن','رقم الطلب','تاريخ الاستلام','قيمة الطلب']));
+    var vc=withPharm?6:5;
+    rows.forEach(function(x){
+      var base=[x.m,x.wh,String(x.order_no||''),String(x.received_on||'').slice(0,10),x.sales];
+      var r=s.addRow(withPharm?[x.pharmacy].concat(base):base); r.getCell(vc).numFmt='#,##0.00';
+    });
+    if(rows.length){
+      var tot=rows.reduce(function(a,x){return a+x.sales},0), col=withPharm?'F':'E';
+      var lab=withPharm?['الإجمالي','','','','']:['الإجمالي','','',''];
+      var tr=s.addRow(lab.concat([{formula:'SUM('+col+'2:'+col+(rows.length+1)+')',result:tot}])); tr.font={bold:true}; tr.getCell(vc).numFmt='#,##0.00';
+    }
+    var g={}; rows.forEach(function(x){ var k=(withPharm?x.pharmacy+'||':'')+x.wh; g[k]=g[k]||{p:x.pharmacy,w:x.wh,n:0,v:0}; g[k].n++; g[k].v+=x.sales; });
+    var s2=sheet(wb,'ملخص المسحوبات');
+    s2.columns=withPharm?[{width:26},{width:22},{width:10},{width:16}]:[{width:22},{width:10},{width:16}];
+    hdr(s2.addRow(withPharm?['الصيدلية','المخزن','عدد الطلبات','إجمالي المسحوبات']:['المخزن','عدد الطلبات','إجمالي المسحوبات']));
+    Object.keys(g).forEach(function(k){ var x=g[k]; var r=s2.addRow(withPharm?[x.p,x.w,x.n,x.v]:[x.w,x.n,x.v]); r.getCell(withPharm?4:3).numFmt='#,##0.00'; });
+  }
+
   /* ===== كشف صيدلية واحدة ===== */
   async function openStmt(id){
     if(ST.busy) return; ST.busy=true; say('جاري تجهيز الكشف...');
@@ -92,7 +130,8 @@
       +(N(a.returns_comm)?'<div><b>−'+money(a.returns_comm)+'</b>خصم مرتجعات</div>':'')
       +'<div class="bal" style="grid-column:1/-1"><b>'+money(a.balance)+' ج.م</b>المتبقي</div></div>';
     if(N(a.balance)<0) h+='<div class="cs-n">⚠️ المتبقي بالسالب: يعني المسجّل كدفعات أكبر من العمولة. راجع الدفعات تحت.</div>';
-    h+='<button class="cs-b" data-csxl="one">⬇️ تحميل Excel</button>';
+    h+='<div style="margin:8px 0"><label style="font-size:12px">مسحوبات المخازن في: <select id="cs-m" style="padding:6px;border-radius:8px">'+'<option value="all6">آخر 6 شهور</option>'+months(6).map(function(m){return '<option value="'+m+'">'+m+'</option>'}).join('')+'</select></label></div>'
+    +'<button class="cs-b" data-csxl="one">⬇️ تحميل Excel (مبيعات المتجر + مسحوبات المخازن)</button>';
     h+='<div class="cs-h">💵 الدفعات ('+ST.pays.length+')</div>';
     if(ST.payErr) h+='<div class="cs-n">مقدرتش أقرأ تفاصيل الدفعات (صلاحيات). الإجمالي فوق صحيح، والتفاصيل مش هتظهر في الكشف.</div>';
     else if(!ST.pays.length) h+='<div class="cs-r"><span>مفيش دفعات</span></div>';
@@ -107,6 +146,8 @@
   async function excelOne(){
     var a=ST.a; if(!a||ST.busy) return; ST.busy=true; say('جاري تجهيز ملف Excel...');
     try{
+      var sel=q('#cs-m'), mv=sel?sel.value:'all6', ml=(mv==='all6')?months(6):[mv], wd=[], wdErr=false;
+      try{ wd=(await getWithdraw(ml)).filter(function(x){return x.pharmacy===a.name}); }catch(e){ wdErr=true; console.warn('cosmo-statement wd',e); }
       await loadLib();
       var wb=new ExcelJS.Workbook(); wb.creator='CosmoFast';
       var s1=sheet(wb,'ملخص الحساب'); s1.columns=[{width:30},{width:22}];
@@ -139,8 +180,10 @@
         var pt=ST.pays.reduce(function(s,p){return s+N(p.amount)},0);
         var pr=s3.addRow(['الإجمالي',{formula:'SUM(B2:B'+(ST.pays.length+1)+')',result:pt},'']); pr.font={bold:true}; pr.getCell(2).numFmt='#,##0.00';
       }
+      if(wdErr) say('مقدرتش أجيب مسحوبات المخازن، الملف فيه المتجر بس');
+      else wdSheets(wb,wd,false);
       await save(wb,'كشف-حساب-'+a.name+'-'+stamp()+'.xlsx');
-      say('اتحمّل الملف ✅');
+      if(!wdErr) say('اتحمّل الملف ✅');
     }catch(e){ console.warn('cosmo-statement',e); say('تعذّر عمل ملف Excel (تأكد من الإنترنت)'); }
     finally{ ST.busy=false; }
   }
@@ -149,6 +192,9 @@
   async function excelAll(){
     if(ST.busy) return; ST.busy=true; say('جاري تجهيز شيت المبيعات...');
     try{
+      var pm=prompt('شهر مسحوبات المخازن (مثال 2026-12) أو سيبه فاضي لآخر 6 شهور:','')||'';
+      var ml=/^\d{4}-\d{2}$/.test(pm.trim())?[pm.trim()]:months(6), wd=[], wdErr=false;
+      try{ wd=await getWithdraw(ml); }catch(e){ wdErr=true; console.warn('cosmo-statement wd',e); }
       var res=await Promise.all([getAccounts(),getOrders(),loadLib()]);
       var acc=res[0], ords=res[1].filter(isDel);
       var wb=new ExcelJS.Workbook(); wb.creator='CosmoFast';
@@ -174,8 +220,10 @@
         var r=s2.addRow([pname(x.pharmacy),String(x.order_no||x.id),dt(x.delivered_at||x.created_at),x.name||'',N(x.total),N(x.commission_amt)]);
         r.getCell(5).numFmt='#,##0.00'; r.getCell(6).numFmt='#,##0.00';
       });
+      if(wdErr) say('مقدرتش أجيب مسحوبات المخازن، الملف فيه المتجر بس');
+      else wdSheets(wb,wd,true);
       await save(wb,'مبيعات-الصيدليات-'+stamp()+'.xlsx');
-      say('اتحمّل الملف ✅');
+      if(!wdErr) say('اتحمّل الملف ✅');
     }catch(e){ console.warn('cosmo-statement',e); say('تعذّر عمل الشيت'); }
     finally{ ST.busy=false; }
   }
