@@ -74,3 +74,82 @@
   iv=setInterval(schedule,1500);
   schedule();
 })();
+
+/* ===== v2: رسائل دخول وتسجيل واضحة + حفظ الباسورد + إعادة إرسال رابط التأكيد =====
+   قبل كده أي فشل دخول كان بيظهر «الإيميل أو الباسورد غلط» حتى لو السبب إن الإيميل لسه ماتأكدش.
+   لو حصل أي خطأ بيفضل التطبيق زي ما هو. للرجوع: ارجع للنسخة القديمة من الملف. */
+(function(){
+  if(window.__cfLoginFix)return;window.__cfLoginFix=1;
+  var last=null;
+  function rec(r,email){
+    last=(r&&r.error)?{m:String(r.error.message||''),email:email,t:Date.now()}:null;
+  }
+  function wrapAuth(){
+    try{
+      if(typeof sb==='undefined'||!sb.auth||sb.auth.__cfw)return;
+      var fi=sb.auth.signInWithPassword.bind(sb.auth);
+      sb.auth.signInWithPassword=async function(c){var r=await fi(c);rec(r,c&&c.email);return r};
+      var fs=sb.auth.signUp.bind(sb.auth);
+      sb.auth.signUp=async function(c){var r=await fs(c);rec(r,c&&c.email);return r};
+      sb.auth.__cfw=1;
+    }catch(e){}
+  }
+  function mapMsg(m){
+    m=(m||'').toLowerCase();
+    if(m.indexOf('not confirmed')>-1)return 'الإيميل ده لسه ماتأكدش. افتح إيميلك (وشوف Spam) واضغط رابط التأكيد.';
+    if(m.indexOf('already')>-1&&m.indexOf('regist')>-1)return 'الإيميل ده مسجّل قبل كده. جرّب تدخل بيه.';
+    if(m.indexOf('rate limit')>-1||m.indexOf('too many')>-1)return 'محاولات كتير. استنى دقيقة وحاول تاني.';
+    if(m.indexOf('sending')>-1&&m.indexOf('email')>-1)return 'تعذّر إرسال رسالة التأكيد دلوقتي. جرّب بعد شوية.';
+    if(m.indexOf('fetch')>-1||m.indexOf('network')>-1)return 'مفيش اتصال بالإنترنت. اتأكد وحاول تاني.';
+    return null;
+  }
+  function wrapToast(){
+    try{
+      if(typeof window.toast!=='function'||window.toast.__cf)return;
+      var ot=window.toast;
+      var nt=function(m){
+        var args=arguments;
+        if(last&&Date.now()-last.t<4000){
+          var x=mapMsg(last.m),em=last.email;last=null;
+          if(x){args=[x];if(/لسه ماتأكدش/.test(x)||/مسجّل قبل/.test(x))setTimeout(function(){offerResend(em)},200)}
+        }
+        return ot.apply(this,args);
+      };
+      nt.__cf=1;window.toast=nt;
+    }catch(e){}
+  }
+  function offerResend(email){
+    try{
+      var f=document.querySelector('#af')||document.querySelector('form');
+      if(!f||document.getElementById('cfrs')||!email)return;
+      var b=document.createElement('button');
+      b.type='button';b.id='cfrs';b.className='ghost cf-secondary';
+      b.textContent='ابعتلي رابط التأكيد تاني';
+      b.onclick=async function(){
+        b.disabled=true;
+        try{
+          var r=await sb.auth.resend({type:'signup',email:email});
+          window.toast(r.error?'تعذّر الإرسال دلوقتي، جرّب بعد شوية':'اتبعت رابط التأكيد. افتح إيميلك (وشوف Spam).');
+        }catch(e){window.toast('تعذّر الإرسال دلوقتي، جرّب بعد شوية')}
+        setTimeout(function(){b.disabled=false},30000);
+      };
+      f.appendChild(b);
+    }catch(e){}
+  }
+  function tune(){
+    wrapAuth();wrapToast();
+    document.querySelectorAll('input[type=email]').forEach(function(i){
+      if(i.__cf)return;i.__cf=1;
+      i.setAttribute('autocomplete','email');i.setAttribute('name','email');
+      i.setAttribute('autocapitalize','none');i.setAttribute('autocorrect','off');i.setAttribute('spellcheck','false');
+    });
+    document.querySelectorAll('input[type=password]').forEach(function(i){
+      if(i.__cf)return;i.__cf=1;
+      var su=!!(i.form&&i.form.querySelector('#role'));
+      i.setAttribute('autocomplete',su?'new-password':'current-password');i.setAttribute('name','password');
+    });
+  }
+  var t=null;
+  try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(tune,150)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  tune();
+})();
