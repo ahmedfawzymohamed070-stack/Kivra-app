@@ -1,4 +1,4 @@
-/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) */
+/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v2: وصف المنتج في ورقة التفاصيل */
 (function(){
   const SPID=new URLSearchParams(location.search).get('store')||'';
   let SPDONE=false, LAST='', BUSY=false;
@@ -7,17 +7,17 @@
 
   const st=document.createElement('style');
   st.textContent=`
-  .sx-hd{background:#fff;border:1px solid #dfe8e7;border-radius:18px;overflow:hidden;margin-bottom:12px}
-  .sx-cv{height:130px;background:linear-gradient(135deg,#1F6F6B,#2A8780) center/cover no-repeat;position:relative}
-  .sx-cv button{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.92);color:#1F6F6B;padding:8px 14px}
+  .sx-hd{background:#fff;border:1px solid #e6dff5;border-radius:18px;overflow:hidden;margin-bottom:12px}
+  .sx-cv{height:130px;background:linear-gradient(135deg,#3B2178,#5B3AA6) center/cover no-repeat;position:relative}
+  .sx-cv button{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.92);color:#3B2178;padding:8px 14px}
   .sx-in{padding:0 14px 14px}
-  .sx-lg{width:68px;height:68px;border-radius:16px;border:3px solid #fff;background:#fff;margin-top:-34px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#1F6F6B;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .sx-lg{width:68px;height:68px;border-radius:16px;border:3px solid #fff;background:#fff;margin-top:-34px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#3B2178;box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .sx-lg img{width:100%;height:100%;object-fit:cover}
   .sx-nm{font-size:20px;font-weight:800;margin-top:8px;color:#1c2423}
   .sx-op{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;margin-inline-start:8px;vertical-align:middle}
   .sx-op.y{background:#d8f3e8;color:#0a5a41}.sx-op.n{background:#fde2de;color:#9b2a1d}
   .sx-ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-  .sx-ch span{background:#eef5f4;color:#1F6F6B;border-radius:99px;padding:4px 10px;font-size:12px}
+  .sx-ch span{background:#EFE9FA;color:#3B2178;border-radius:99px;padding:4px 10px;font-size:12px}
   .sx-bn{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;border-radius:16px}
   .sx-bn::-webkit-scrollbar{display:none}
   .sx-s{flex:0 0 100%;scroll-snap-align:start;height:150px;border-radius:16px;overflow:hidden;position:relative;background:#e6efee}
@@ -42,7 +42,9 @@
   .sx-seg{display:flex;gap:8px;margin:10px 0}
   .sx-seg button{flex:1;background:var(--soft);color:var(--p)}
   .sx-seg button.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}
-  .sx-sum div{display:flex;justify-content:space-between;padding:3px 0}`;
+  .sx-sum div{display:flex;justify-content:space-between;padding:3px 0}
+  #sx-desc{margin:10px 0;white-space:pre-line;line-height:1.8;color:#2a3331;font-size:14px}
+  .sf-cat u{background:#EFE9FA}.sf-cat.on u{border-color:#3B2178;background:#E2D8F5}.sf-bt u{color:#3B2178;background:#EFE9FA}.sf-i{background:#f1eef8}.sf-p b{color:#241947}`;
   document.head.appendChild(st);
 
   const num=v=>{const n=Number(v);return isFinite(n)?n:0};
@@ -143,6 +145,11 @@
     document.body.appendChild(d);
   }
 
+  function fillDesc(k,t){
+    if(DK!==k||!t) return;
+    const b=document.getElementById('sx-desc');
+    if(b) b.innerHTML='<b>عن المنتج</b><br>'+esc(t);
+  }
   function openDetail(k){
     const it=CS&&CS.map[k]; if(!it) return; DK=k; DQ=1;
     const d=disc(it), u=imgUrl(it.image_path);
@@ -153,8 +160,17 @@
     ${d.ltd?'<span class="sf-l" style="margin:8px 0 0">عرض لفترة محدودة</span>':''}
     <div class="sf-p" style="margin:8px 0"><b>${money(it.price)}</b>${d.off?`<s>${money(d.old)}</s><span class="sf-o">(${d.off}% خصم)</span>`:''}</div>
     <div class="muted">المتاح: ${esc(it.stock)}</div>
+    <div id="sx-desc"></div>
     <div class="sx-q"><button type="button" data-sxa="dq" data-d="-1">−</button><b id="sx-dq">1</b><button type="button" data-sxa="dq" data-d="1">+</button></div>
     <button type="button" style="width:100%" data-sxa="dadd">أضف للسلة</button>`);
+    if(it._desc!==undefined) fillDesc(k,it._desc);
+    else{
+      const pid=it.catalog_id||it.id;
+      Promise.resolve(sb.rpc('store_product_info',{p_id:String(pid)})).then(r=>{
+        const t=(r&&!r.error&&r.data&&r.data.description)||'';
+        it._desc=t; fillDesc(k,t);
+      }).catch(()=>{});
+    }
   }
   function openCart(){
     if(!CS) return;
