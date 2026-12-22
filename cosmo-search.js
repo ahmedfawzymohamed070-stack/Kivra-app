@@ -1,4 +1,4 @@
-/* cosmo-search.js v3 — البحث عن منتج + صفحة المنتج (زائر وعميل)
+/* cosmo-search.js v4 — البحث عن منتج + صفحة المنتج (زائر وعميل) + شريط بحث للزائر
    v3: صفحة منتج كاملة (صورة كبيرة + وصف + أرخص سعر + نسخ/مشاركة الرابط) + رابط مباشر ?product=رقم-المنتج + ألوان التطبيق.
    بيعتمد على شريط البحث الموجود (#sh-q) وعلى الدوال store_search و store_product_offers و store_product_info.
    لو حصل أي خطأ الشاشة بتكمل زي ما هي. لازم يتحمّل آخر ملف في index.html. */
@@ -14,32 +14,32 @@
   try { PID = new URLSearchParams(location.search).get('product') || ''; } catch (e) { }
 
   var css =
-    '#main.cs-on .sh-tiles,#main.cs-on .sh-h,#main.cs-on #cfh-st,#main.cs-on #sh-l{display:none!important}' +
-    '.cs-h{font-size:16px;font-weight:800;margin:16px 2px 8px;color:#241947}' +
-    '.cs-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e6dff5;border-radius:16px;padding:10px;margin-bottom:10px;cursor:pointer}' +
-    '.cs-img{width:56px;height:56px;flex:none;border-radius:12px;background:#EFE9FA;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:#3B2178;font-size:22px}' +
-    '.cs-img img{width:100%;height:100%;object-fit:contain;background:#fff}' +
-    '.cs-b{flex:1;min-width:0}' +
-    '.cs-n{font-weight:800;font-size:15px;color:#241947}' +
-    '.cs-m{font-size:12.5px;color:#5d5675;margin-top:2px}' +
-    '.cs-pr{font-weight:800;color:#3B2178;text-align:end;white-space:nowrap}' +
-    '.cs-pr s{display:block;color:#7a7590;font-size:12px;font-weight:400}' +
-    '.cs-chips{display:flex;gap:8px;margin:12px 0 0}' +
-    '.cs-chip{flex:1;background:#EFE9FA!important;color:#3B2178!important;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:700}' +
-    '.cs-chip.on{background:#3B2178!important;color:#fff!important}' +
-    '.cs-of.out{opacity:.55;cursor:default}' +
-    '.cs-tag{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700}' +
-    '.cs-ok{background:#d8f3e8;color:#0a5a41}.cs-no{background:#fde2de;color:#9b2a1d}.cs-cl{background:#eee;color:#555;margin-inline-start:6px}' +
-    '.cs-top{display:flex;justify-content:space-between;align-items:center;gap:8px}' +
-    '.cs-sh{background:#FBBC0E!important;color:#3B2178!important;border-radius:12px;padding:9px 14px;font-weight:800;font-size:14px}' +
-    '.cs-big{aspect-ratio:1/1;max-height:340px;background:#f1eef8;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:12px 0}' +
-    '.cs-big img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}' +
-    '.cs-br{color:#5B3AA6;font-weight:700;font-size:14px;margin-top:4px}' +
-    '.cs-pp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 2px}' +
-    '.cs-pp b{font-size:26px;color:#241947}.cs-pp s{color:#7a7590;font-size:14px}' +
-    '.cs-off{background:#c0152b;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}' +
-    '.cs-desc{background:#fdf8e8;border:2px solid #FBBC0E;border-radius:16px;padding:12px 14px;margin:12px 0;line-height:1.8;white-space:pre-line;font-size:14px;color:#2a2640}' +
-    '.cs-desc b{color:#3B2178}';
+    '#main.cfq-on .sh-tiles,#main.cfq-on .sh-h,#main.cfq-on #cfh-st,#main.cfq-on #sh-l{display:none!important}' +
+    '.cfq-h{font-size:16px;font-weight:800;margin:16px 2px 8px;color:#241947}' +
+    '.cfq-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e6dff5;border-radius:16px;padding:10px;margin-bottom:10px;cursor:pointer}' +
+    '.cfq-img{width:56px;height:56px;flex:none;border-radius:12px;background:#EFE9FA;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:#3B2178;font-size:22px}' +
+    '.cfq-img img{width:100%;height:100%;object-fit:contain;background:#fff}' +
+    '.cfq-b{flex:1;min-width:0;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}' +
+    '.cfq-n{font-weight:800;font-size:15px;color:#241947!important;background:transparent!important;border-radius:0!important;padding:0!important}' +
+    '.cfq-m{font-size:12.5px;color:#5d5675!important;margin-top:2px;background:transparent!important}#cfq-gs{margin:12px 0}#cfq-gs input{width:100%;box-sizing:border-box}#main.cfq-on .cfq-hide{display:none!important}' +
+    '.cfq-pr{font-weight:800;color:#3B2178;text-align:end;white-space:nowrap}' +
+    '.cfq-pr s{display:block;color:#7a7590;font-size:12px;font-weight:400}' +
+    '.cfq-chips{display:flex;gap:8px;margin:12px 0 0}' +
+    '.cfq-chip{flex:1;background:#EFE9FA!important;color:#3B2178!important;border-radius:12px;padding:10px 4px;font-size:13px;font-weight:700}' +
+    '.cfq-chip.on{background:#3B2178!important;color:#fff!important}' +
+    '.cfq-of.out{opacity:.55;cursor:default}' +
+    '.cfq-tag{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700}' +
+    '.cfq-ok{background:#d8f3e8;color:#0a5a41}.cfq-no{background:#fde2de;color:#9b2a1d}.cfq-cl{background:#eee;color:#555;margin-inline-start:6px}' +
+    '.cfq-top{display:flex;justify-content:space-between;align-items:center;gap:8px}' +
+    '.cfq-sh{background:#FBBC0E!important;color:#3B2178!important;border-radius:12px;padding:9px 14px;font-weight:800;font-size:14px}' +
+    '.cfq-big{aspect-ratio:1/1;max-height:340px;background:#f1eef8;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:12px 0}' +
+    '.cfq-big img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}' +
+    '.cfq-br{color:#5B3AA6;font-weight:700;font-size:14px;margin-top:4px}' +
+    '.cfq-pp{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 2px}' +
+    '.cfq-pp b{font-size:26px;color:#241947}.cfq-pp s{color:#7a7590;font-size:14px}' +
+    '.cfq-off{background:#c0152b;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}' +
+    '.cfq-desc{background:#fdf8e8;border:2px solid #FBBC0E;border-radius:16px;padding:12px 14px;margin:12px 0;line-height:1.8;white-space:pre-line;font-size:14px;color:#2a2640}' +
+    '.cfq-desc b{color:#3B2178}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   /* ---------- أدوات ---------- */
@@ -93,36 +93,36 @@
   /* ---------- البحث ---------- */
   function panel() {
     var main = document.getElementById('main'); if (!main) return null;
-    var p = document.getElementById('cs-res');
+    var p = document.getElementById('cfq-res');
     if (!p) {
-      var a = main.querySelector('.sh-loc') || main.querySelector('.sh-hero');
+      var a = main.querySelector('.sh-loc') || main.querySelector('.sh-hero') || document.getElementById('cfq-gs');
       if (!a) return null;
-      p = document.createElement('div'); p.id = 'cs-res';
+      p = document.createElement('div'); p.id = 'cfq-res';
       a.parentNode.insertBefore(p, a.nextSibling);
     }
     return p;
   }
   function clearPanel() {
-    var p = document.getElementById('cs-res'); if (p) p.remove();
-    var m = document.getElementById('main'); if (m) m.classList.remove('cs-on');
+    var p = document.getElementById('cfq-res'); if (p) p.remove();
+    var m = document.getElementById('main'); if (m) m.classList.remove('cfq-on');
   }
   function drawResults(d) {
     var p = panel(); if (!p) return;
     var phs = (d && d.pharmacies) || [], prs = (d && d.products) || [];
     PRODS = {};
-    var h = '<div class="cs-h">🏪 صيدليات (' + phs.length + ')</div>';
+    var h = '<div class="cfq-h">🏪 صيدليات (' + phs.length + ')</div>';
     h += phs.length ? phs.map(function (x) {
-      return '<div class="cs-row" data-act="cshop" data-id="' + esc(x.id) + '"><div class="cs-img">' + esc(String(x.business_name || '؟').trim().charAt(0)) + '</div>' +
-        '<div class="cs-b"><div class="cs-n">' + esc(x.business_name) + '</div><div class="cs-m">اضغط لدخول المتجر</div></div></div>';
+      return '<div class="cfq-row" data-act="cshop" data-id="' + esc(x.id) + '"><div class="cfq-img">' + esc(String(x.business_name || '؟').trim().charAt(0)) + '</div>' +
+        '<div class="cfq-b"><div class="cfq-n">' + esc(x.business_name) + '</div><div class="cfq-m">اضغط لدخول المتجر</div></div></div>';
     }).join('') : '<p class="muted">مفيش صيدليات بالاسم ده.</p>';
-    h += '<div class="cs-h">🧴 منتجات (' + prs.length + ')</div>';
+    h += '<div class="cfq-h">🧴 منتجات (' + prs.length + ')</div>';
     h += prs.length ? prs.map(function (x) {
       PRODS[x.id] = x;
       var n = Number(x.pharmacies_count) || 0;
-      return '<div class="cs-row" data-cs="prod" data-id="' + esc(x.id) + '"><div class="cs-img">' + thumb(imgUrl(x.image_path), '🧴') + '</div>' +
-        '<div class="cs-b"><div class="cs-n">' + esc(x.name) + '</div><div class="cs-m">' + esc(x.brand || '') + '</div>' +
-        '<div class="cs-m">متوفر في ' + n + ' ' + (n === 1 ? 'صيدلية' : 'صيدليات') + '</div></div>' +
-        '<div class="cs-pr"><span class="muted">يبدأ من</span><br>' + money(x.min_price) + '</div></div>';
+      return '<div class="cfq-row" data-cs="prod" data-id="' + esc(x.id) + '"><div class="cfq-img">' + thumb(imgUrl(x.image_path), '🧴') + '</div>' +
+        '<div class="cfq-b"><div class="cfq-n">' + esc(x.name) + '</div><div class="cfq-m">' + esc(x.brand || '') + '</div>' +
+        '<div class="cfq-m">متوفر في ' + n + ' ' + (n === 1 ? 'صيدلية' : 'صيدليات') + '</div></div>' +
+        '<div class="cfq-pr"><span class="muted">يبدأ من</span><br>' + money(x.min_price) + '</div></div>';
     }).join('') : '<p class="muted">مفيش منتجات بالاسم ده.</p>';
     p.innerHTML = h;
   }
@@ -139,7 +139,7 @@
       var q = String(e.target.value || '').trim();
       LASTQ = q; clearTimeout(TM); ++SEQ;
       if (q.length < 2) { clearPanel(); return; }
-      var m = document.getElementById('main'); if (m) m.classList.add('cs-on');
+      var m = document.getElementById('main'); if (m) m.classList.add('cfq-on');
       var p = panel(); if (p) p.innerHTML = '<p class="muted">جاري البحث...</p>';
       TM = setTimeout(function () { doSearch(q).catch(function () { var pp = panel(); if (pp) pp.innerHTML = '<p class="muted">تعذر البحث دلوقتي، جرّب تاني.</p>'; }); }, 300);
     } catch (er) { }
@@ -148,9 +148,9 @@
   /* ---------- صفحة المنتج وصيدلياته ---------- */
   var SORTS = [['nearest', '📍 الأقرب'], ['price', '💰 الأرخص'], ['rating', '⭐ الأعلى تقييمًا']];
   function drawChips() {
-    var c = document.getElementById('cs-chips'); if (!c) return;
+    var c = document.getElementById('cfq-chips'); if (!c) return;
     c.innerHTML = SORTS.map(function (s) {
-      return '<button type="button" class="cs-chip' + (OS.sort === s[0] ? ' on' : '') + '" data-cs="sort" data-s="' + s[0] + '">' + s[1] + '</button>';
+      return '<button type="button" class="cfq-chip' + (OS.sort === s[0] ? ' on' : '') + '" data-cs="sort" data-s="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
   }
   function offerRow(o) {
@@ -159,32 +159,32 @@
     var dist = '';
     if (OS.pos) dist = o.distance_km != null ? '📍 ' + fmtKm(o.distance_km) + ' منك' : '📍 موقعها غير محدد';
     var old = Number(o.old_price), pr = Number(o.price);
-    return '<div class="cs-row cs-of' + (inS ? '' : ' out') + '"' + (inS ? ' data-act="cshop" data-id="' + esc(o.pharmacy_id) + '"' : '') + '>' +
-      '<div class="cs-img">' + thumb(logoUrl(o.logo_url), String(o.business_name || '؟').trim().charAt(0)) + '</div>' +
-      '<div class="cs-b"><div class="cs-n">' + esc(o.business_name) + (o.is_open === false ? '<span class="cs-tag cs-cl">مغلقة</span>' : '') + '</div>' +
-      '<div class="cs-m">' + rating + (dist ? ' · ' + dist : '') + '</div>' +
-      '<div class="cs-m"><span class="cs-tag ' + (inS ? 'cs-ok' : 'cs-no') + '">' + (inS ? 'متوفر' : 'غير متوفر') + '</span></div></div>' +
-      '<div class="cs-pr">' + money(pr) + (old > pr ? '<s>' + money(old) + '</s>' : '') + '</div></div>';
+    return '<div class="cfq-row cfq-of' + (inS ? '' : ' out') + '"' + (inS ? ' data-act="cshop" data-id="' + esc(o.pharmacy_id) + '"' : '') + '>' +
+      '<div class="cfq-img">' + thumb(logoUrl(o.logo_url), String(o.business_name || '؟').trim().charAt(0)) + '</div>' +
+      '<div class="cfq-b"><div class="cfq-n">' + esc(o.business_name) + (o.is_open === false ? '<span class="cfq-tag cfq-cl">مغلقة</span>' : '') + '</div>' +
+      '<div class="cfq-m">' + rating + (dist ? ' · ' + dist : '') + '</div>' +
+      '<div class="cfq-m"><span class="cfq-tag ' + (inS ? 'cfq-ok' : 'cfq-no') + '">' + (inS ? 'متوفر' : 'غير متوفر') + '</span></div></div>' +
+      '<div class="cfq-pr">' + money(pr) + (old > pr ? '<s>' + money(old) + '</s>' : '') + '</div></div>';
   }
   function paintPrice(list) {
-    var box = document.getElementById('cs-hp'); if (!box) return;
+    var box = document.getElementById('cfq-hp'); if (!box) return;
     var best = null;
     (list || []).forEach(function (o) { if (o.in_stock && (best === null || Number(o.price) < Number(best.price))) best = o; });
-    if (!best) { box.innerHTML = '<div class="cs-m">غير متوفر حاليًا في أي صيدلية</div>'; return; }
+    if (!best) { box.innerHTML = '<div class="cfq-m">غير متوفر حاليًا في أي صيدلية</div>'; return; }
     var old = Number(best.old_price), pr = Number(best.price), off = old > pr ? Math.round((1 - pr / old) * 100) : 0;
     var n = list.filter(function (o) { return o.in_stock; }).length;
-    box.innerHTML = '<div class="cs-m">يبدأ من</div><div class="cs-pp"><b>' + money(pr) + '</b>' +
-      (off ? '<s>' + money(old) + '</s><span class="cs-off">' + off + '% خصم</span>' : '') + '</div>' +
-      '<div class="cs-m"><span class="cs-tag cs-ok">متوفر في ' + n + ' ' + (n === 1 ? 'صيدلية' : 'صيدليات') + '</span></div>';
+    box.innerHTML = '<div class="cfq-m">يبدأ من</div><div class="cfq-pp"><b>' + money(pr) + '</b>' +
+      (off ? '<s>' + money(old) + '</s><span class="cfq-off">' + off + '% خصم</span>' : '') + '</div>' +
+      '<div class="cfq-m"><span class="cfq-tag cfq-ok">متوفر في ' + n + ' ' + (n === 1 ? 'صيدلية' : 'صيدليات') + '</span></div>';
   }
   async function loadOffers() {
-    var seq = ++OSEQ, box = document.getElementById('cs-ol');
+    var seq = ++OSEQ, box = document.getElementById('cfq-ol');
     if (box) box.innerHTML = '<p class="muted">جاري التحميل...</p>';
     var r = await sb.rpc('store_product_offers', {
       p_catalog: OS.p.id, p_lat: OS.pos ? OS.pos.lat : 0, p_lng: OS.pos ? OS.pos.lng : 0, p_sort: OS.sort
     });
     if (seq !== OSEQ) return;
-    box = document.getElementById('cs-ol'); if (!box) return;
+    box = document.getElementById('cfq-ol'); if (!box) return;
     if (r.error) { box.innerHTML = '<p class="muted">تعذر تحميل الصيدليات، جرّب تاني.</p>'; return; }
     paintPrice(r.data || []);
     var l = (r.data || []).map(function (x, i) { return { x: x, i: i }; });
@@ -209,26 +209,26 @@
       }
       var i = p._info;
       if (!i || !OS.p || OS.p.id !== p.id) return;
-      var d = document.getElementById('cs-hd');
-      if (d && i.description) d.innerHTML = '<div class="cs-desc"><b>عن المنتج</b><br>' + esc(i.description) + '</div>';
-      var c = document.getElementById('cs-hc');
+      var d = document.getElementById('cfq-hd');
+      if (d && i.description) d.innerHTML = '<div class="cfq-desc"><b>عن المنتج</b><br>' + esc(i.description) + '</div>';
+      var c = document.getElementById('cfq-hc');
       if (c && i.category) c.textContent = i.category;
     } catch (e) { }
   }
   async function openOffers(p) {
     var main = document.getElementById('main'); if (!main) return;
     OS.p = p; OS.pos = savedPos(); OS.sort = OS.pos ? 'nearest' : 'price';
-    main.classList.remove('cs-on');
+    main.classList.remove('cfq-on');
     var u = imgUrl(p.image_path);
-    main.innerHTML = '<div class="card"><div class="cs-top"><button type="button" class="ghost" data-cs="back">→ رجوع</button>' +
-      '<button type="button" class="cs-sh" data-cs="share">↗ شارك</button></div>' +
-      '<div class="cs-big">' + (u ? '<img src="' + esc(u) + '" alt="" onerror="this.outerHTML=\'<div style=font-size:60px>🧴</div>\'">' : '<div style="font-size:60px">🧴</div>') + '</div>' +
-      (p.brand ? '<div class="cs-br">الماركة: ' + esc(p.brand) + '</div>' : '') +
-      '<h2 style="margin:4px 0">' + esc(p.name) + '</h2><div class="muted" id="cs-hc">' + esc(p.category || '') + '</div>' +
-      '<div id="cs-hp"></div><div id="cs-hd"></div>' +
+    main.innerHTML = '<div class="card"><div class="cfq-top"><button type="button" class="ghost" data-cs="back">→ رجوع</button>' +
+      '<button type="button" class="cfq-sh" data-cs="share">↗ شارك</button></div>' +
+      '<div class="cfq-big">' + (u ? '<img src="' + esc(u) + '" alt="" onerror="this.outerHTML=\'<div style=font-size:60px>🧴</div>\'">' : '<div style="font-size:60px">🧴</div>') + '</div>' +
+      (p.brand ? '<div class="cfq-br">الماركة: ' + esc(p.brand) + '</div>' : '') +
+      '<h2 style="margin:4px 0">' + esc(p.name) + '</h2><div class="muted" id="cfq-hc">' + esc(p.category || '') + '</div>' +
+      '<div id="cfq-hp"></div><div id="cfq-hd"></div>' +
       '<button type="button" class="ghost" data-cs="copy" style="width:100%">🔗 نسخ رابط المنتج</button></div>' +
-      '<div class="cs-h">اطلبه من</div>' +
-      '<div class="cs-chips" id="cs-chips" style="margin-top:0"></div><div id="cs-ol" style="margin-top:10px"></div>';
+      '<div class="cfq-h">اطلبه من</div>' +
+      '<div class="cfq-chips" id="cfq-chips" style="margin-top:0"></div><div id="cfq-ol" style="margin-top:10px"></div>';
     drawChips(); window.scrollTo(0, 0);
     loadInfo(p);
     await loadOffers();
@@ -267,7 +267,7 @@
   document.addEventListener('click', function (e) {
     try {
       var sh = e.target && e.target.closest ? e.target.closest('[data-act="cshop"]') : null;
-      if (sh) PENDING = (sh.classList.contains('cs-of') && OS.p) ? { name: String(OS.p.name || ''), t: Date.now() } : null;
+      if (sh) PENDING = (sh.classList.contains('cfq-of') && OS.p) ? { name: String(OS.p.name || ''), t: Date.now() } : null;
     } catch (er) { }
   }, true);
   document.addEventListener('click', function (e) {
@@ -281,6 +281,15 @@
   });
 
   /* ---------- تجهيز شريط البحث + استرجاع البحث بعد الرجوع + الرابط المباشر ---------- */
+  function injectGuest() {
+    var cl = document.getElementById('cl'), main = document.getElementById('main');
+    if (!cl || !main || document.getElementById('sh-q') || document.getElementById('cfq-gs')) return;
+    var card = (cl.closest && cl.closest('.card')) || cl.parentNode;
+    if (!card || !card.parentNode) return;
+    var w = document.createElement('div'); w.id = 'cfq-gs'; w.className = 'card';
+    w.innerHTML = '<input id="sh-q" type="search" placeholder="ابحث عن منتج أو صيدلية" autocomplete="off">';
+    card.parentNode.insertBefore(w, card); card.classList.add('cfq-hide');
+  }
   var raf = 0;
   function pass() {
     raf = 0;
@@ -300,6 +309,7 @@
         }
       }
     }
+    try { injectGuest(); } catch (e) { }
     var i = document.getElementById('sh-q');
     if (PID && !PIDDONE && i && document.getElementById('main')) {
       PIDDONE = true;

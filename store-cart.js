@@ -1,4 +1,4 @@
-/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v2: وصف المنتج في ورقة التفاصيل */
+/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v3: وصف المنتج + مشاركة المنتج + ألوان التطبيق + إخفاء الإضافة لما الكمية صفر */
 (function(){
   const SPID=new URLSearchParams(location.search).get('store')||'';
   let SPDONE=false, LAST='', BUSY=false;
@@ -44,7 +44,7 @@
   .sx-seg button.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}
   .sx-sum div{display:flex;justify-content:space-between;padding:3px 0}
   #sx-desc{margin:10px 0;white-space:pre-line;line-height:1.8;color:#2a3331;font-size:14px}
-  .sf-cat u{background:#EFE9FA}.sf-cat.on u{border-color:#3B2178;background:#E2D8F5}.sf-bt u{color:#3B2178;background:#EFE9FA}.sf-i{background:#f1eef8}.sf-p b{color:#241947}`;
+  .sf-cat u{background:#EFE9FA!important}.sf-cat.on u{border-color:#3B2178!important;background:#E2D8F5!important}.sf-bt u{color:#3B2178!important;background:#EFE9FA!important}.sf-i{background:#f1eef8!important}.sf-p b{color:#241947!important}.sf-h a{color:#3B2178!important}.sx-add{background:linear-gradient(135deg,#3B2178,#5B3AA6)!important;color:#fff!important}`;
   document.head.appendChild(st);
 
   const num=v=>{const n=Number(v);return isFinite(n)?n:0};
@@ -161,8 +161,9 @@
     <div class="sf-p" style="margin:8px 0"><b>${money(it.price)}</b>${d.off?`<s>${money(d.old)}</s><span class="sf-o">(${d.off}% خصم)</span>`:''}</div>
     <div class="muted">المتاح: ${esc(it.stock)}</div>
     <div id="sx-desc"></div>
-    <div class="sx-q"><button type="button" data-sxa="dq" data-d="-1">−</button><b id="sx-dq">1</b><button type="button" data-sxa="dq" data-d="1">+</button></div>
-    <button type="button" style="width:100%" data-sxa="dadd">أضف للسلة</button>`);
+    ${num(it.stock)>0?`<div class="sx-q"><button type="button" data-sxa="dq" data-d="-1">−</button><b id="sx-dq">1</b><button type="button" data-sxa="dq" data-d="1">+</button></div>
+    <button type="button" style="width:100%" data-sxa="dadd">أضف للسلة</button>`:'<p class="lock">نفدت الكمية</p>'}
+    <button type="button" class="ghost" style="width:100%;margin-top:8px" data-sxa="share">↗ شارك المنتج</button>`);
     if(it._desc!==undefined) fillDesc(k,it._desc);
     else{
       const pid=it.catalog_id||it.id;
@@ -208,11 +209,21 @@
     window.open('https://wa.me/'+to+'?text='+encodeURIComponent(L.join('\n')),'_blank');
     CARTS[CS.id]={}; closeSheet(); paintBar(); toast('كمّل إرسال الطلب من واتساب');
   }
+  async function shareProduct(it){
+    const url=location.origin+'/?product='+encodeURIComponent(it.catalog_id||it.id);
+    if(navigator.share){ try{ await navigator.share({title:it.name,text:it.name+' على CosmoFast',url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    let ok2=false;
+    try{ await navigator.clipboard.writeText(url); ok2=true; }catch(e){
+      try{ const a=document.createElement('textarea'); a.value=url; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); ok2=document.execCommand('copy'); a.remove(); }catch(e2){}
+    }
+    toast(ok2?'تم نسخ رابط المنتج':'مقدرتش أنسخ الرابط');
+  }
   function act(a){
     const k=a.dataset.sxa;
     if(k==='close') return closeSheet();
     if(k==='cart') return openCart();
     if(!CS) return;
+    if(k==='share'){ const it=CS.map[DK]; if(it) return shareProduct(it); return; }
     if(k==='add'){ const c=a.closest('.sf-c'), it=c&&CS.map[c.dataset.sxk]; if(it){ addCart(it,1); toast('تمت الإضافة للسلة'); } return; }
     if(k==='dq'){ const it=CS.map[DK]; if(!it) return; DQ=Math.max(1,Math.min(num(it.stock),DQ+Number(a.dataset.d))); document.getElementById('sx-dq').textContent=DQ; return; }
     if(k==='dadd'){ const it=CS.map[DK]; if(it){ addCart(it,DQ); closeSheet(); toast('تمت الإضافة للسلة'); } return; }

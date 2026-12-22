@@ -1,4 +1,4 @@
-/* Kivra: store-ui6.js - نسخة store-ui5 بعد إصلاح الشرط: هيدر الصيدلية بيتبدّل للعميل أو الزائر بس، مش لأي دور تاني (مخزن/أدمن/صيدلية) */
+/* Kivra: store-ui6.js - نسخة store-ui5 بعد إصلاح الشرط: هيدر الصيدلية بيتبدّل للعميل أو الزائر بس، مش لأي دور تاني (مخزن/أدمن/صيدلية) — v2: ألوان التطبيق (بنفسجي) بدل الأخضر */
 (function(){try{
 var LAST='', PROF={}, PN=null, T=null;
 var _r=sb.rpc.bind(sb);
@@ -7,28 +7,28 @@ var st=document.createElement('style');
 st.textContent=`
 .sx-hd,.sx-bn{display:none!important}
 #sf{padding-bottom:120px}
-.sf-ctl{background:#fff;border:1px solid #e3ecea;border-radius:14px;padding:10px!important}
+.sf-ctl{background:#fff;border:1px solid #e6dff5;border-radius:14px;padding:10px!important}
 .sf-h{font-size:17px!important}
-.u5c{background:#fff;border:1px solid #e3ecea;border-radius:18px;box-shadow:0 1px 6px rgba(16,60,56,.1);overflow:hidden;margin-bottom:14px;cursor:pointer}
+.u5c{background:#fff;border:1px solid #e6dff5;border-radius:18px;box-shadow:0 1px 6px rgba(59,33,120,.1);overflow:hidden;margin-bottom:14px;cursor:pointer}
 .u5c.cl{opacity:.72}
-.u5cv{height:96px;background:linear-gradient(135deg,#1F6F6B,#3aa59d) center/cover no-repeat;position:relative}
+.u5cv{height:96px;background:linear-gradient(135deg,#3B2178,#5B3AA6) center/cover no-repeat;position:relative}
 .u5b{padding:0 12px 12px}
-.u5lg{width:56px;height:56px;border-radius:16px;background:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18);margin-top:-28px;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#1F6F6B;overflow:hidden}
+.u5lg{width:56px;height:56px;border-radius:16px;background:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.18);margin-top:-28px;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#3B2178;overflow:hidden}
 .u5lg img{width:100%;height:100%;object-fit:cover}
 .u5n{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-.u5n b,.u5n h2{font-size:17px;font-weight:800;color:#1c2423;margin:0}
+.u5n b,.u5n h2{font-size:17px;font-weight:800;color:#241947;margin:0}
 .u5st{font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px}
 .u5st.on{background:#dcfce7;color:#166534}
 .u5st.off{background:#fee2e2;color:#b91c1c}
-.u5m{font-size:13px;color:#5b6b69;margin-top:4px}
+.u5m{font-size:13px;color:#5d5675;margin-top:4px}
 .u5ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.u5ch span{background:#eef6f5;color:#1F6F6B;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
-.u5h{background:#fff;border:1px solid #e3ecea;border-radius:20px;box-shadow:0 1px 8px rgba(16,60,56,.1);overflow:hidden;margin-bottom:12px}
+.u5ch span{background:#EFE9FA;color:#3B2178;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.u5h{background:#fff;border:1px solid #e6dff5;border-radius:20px;box-shadow:0 1px 8px rgba(59,33,120,.1);overflow:hidden;margin-bottom:12px}
 .u5h .u5cv{height:150px}
-.u5bk{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.94)!important;color:#1F6F6B!important;font-size:20px;font-weight:800;padding:0!important;border:0!important;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.u5bk{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.94)!important;color:#3B2178!important;font-size:20px;font-weight:800;padding:0!important;border:0!important;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .u5ac{display:flex;gap:8px;margin-top:12px}
-.u5a{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;background:#e8f5f3;color:#1F6F6B}
-.u5a.p{background:#1F6F6B;color:#fff}
+.u5a{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;background:#EFE9FA;color:#3B2178}
+.u5a.p{background:#3B2178;color:#fff}
 .u5bn{display:flex;gap:10px;overflow-x:auto;padding:0 12px 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .u5bn::-webkit-scrollbar{display:none}
 .u5bn img{flex:0 0 86%;height:120px;object-fit:cover;border-radius:14px;scroll-snap-align:start;background:#eef1f1}`;
