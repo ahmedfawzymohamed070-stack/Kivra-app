@@ -1,4 +1,4 @@
-/* cosmo-search.js v4 — البحث عن منتج + صفحة المنتج (زائر وعميل) + شريط بحث للزائر
+/* cosmo-search.js v5 — البحث عن منتج + صفحة المنتج (زائر وعميل) + شريط بحث للزائر
    v3: صفحة منتج كاملة (صورة كبيرة + وصف + أرخص سعر + نسخ/مشاركة الرابط) + رابط مباشر ?product=رقم-المنتج + ألوان التطبيق.
    بيعتمد على شريط البحث الموجود (#sh-q) وعلى الدوال store_search و store_product_offers و store_product_info.
    لو حصل أي خطأ الشاشة بتكمل زي ما هي. لازم يتحمّل آخر ملف في index.html. */
@@ -15,6 +15,8 @@
 
   var css =
     '#main.cfq-on .sh-tiles,#main.cfq-on .sh-h,#main.cfq-on #cfh-st,#main.cfq-on #sh-l{display:none!important}' +
+    '#sh-q{color:#241947!important;-webkit-text-fill-color:#241947!important;caret-color:#3B2178!important;background:#fff!important;opacity:1!important;unicode-bidi:plaintext;text-align:start}' +
+    '#sh-q::placeholder{color:#8b86a3!important;-webkit-text-fill-color:#8b86a3!important;opacity:1}' +
     '.cfq-h{font-size:16px;font-weight:800;margin:16px 2px 8px;color:#241947}' +
     '.cfq-row{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e6dff5;border-radius:16px;padding:10px;margin-bottom:10px;cursor:pointer}' +
     '.cfq-img{width:56px;height:56px;flex:none;border-radius:12px;background:#EFE9FA;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;color:#3B2178;font-size:22px}' +
