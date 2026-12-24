@@ -124,14 +124,14 @@
   function draw(){
     var a=ST.a; if(!a) return;
     var o=q('#cs-ov'); if(!o){ o=document.createElement('div'); o.id='cs-ov'; document.body.appendChild(o); }
-    var h='<div class="cs-t"><b>📄 كشف حساب: '+E(a.name)+'</b><button class="cs-b g" data-csx="1">إغلاق</button></div>';
+    var h='<div class="cs-t"><b>📄 كشف حساب: '+E(a.name)+'</b><button class="cs-b g" data-cstx="1">إغلاق</button></div>';
     h+='<div class="cs-k"><div><b>'+E(a.orders)+'</b>طلبات اتسلّمت</div><div><b>'+money(a.sales)+'</b>مبيعات (منتجات)</div>'
       +'<div><b>'+money(a.commission)+'</b>العمولة ('+E(a.pct)+'%)</div><div><b>'+money(a.paid)+'</b>اللي استلمته</div>'
       +(N(a.returns_comm)?'<div><b>−'+money(a.returns_comm)+'</b>خصم مرتجعات</div>':'')
       +'<div class="bal" style="grid-column:1/-1"><b>'+money(a.balance)+' ج.م</b>المتبقي</div></div>';
     if(N(a.balance)<0) h+='<div class="cs-n">⚠️ المتبقي بالسالب: يعني المسجّل كدفعات أكبر من العمولة. راجع الدفعات تحت.</div>';
     h+='<div style="margin:8px 0"><label style="font-size:12px">مسحوبات المخازن في: <select id="cs-m" style="padding:6px;border-radius:8px">'+'<option value="all6">آخر 6 شهور</option>'+months(6).map(function(m){return '<option value="'+m+'">'+m+'</option>'}).join('')+'</select></label></div>'
-    +'<button class="cs-b" data-csxl="one">⬇️ تحميل Excel (مبيعات المتجر + مسحوبات المخازن)</button>';
+    +'<button class="cs-b" data-cstxl="one">⬇️ تحميل Excel (مبيعات المتجر + مسحوبات المخازن)</button>';
     h+='<div class="cs-h">💵 الدفعات ('+ST.pays.length+')</div>';
     if(ST.payErr) h+='<div class="cs-n">مقدرتش أقرأ تفاصيل الدفعات (صلاحيات). الإجمالي فوق صحيح، والتفاصيل مش هتظهر في الكشف.</div>';
     else if(!ST.pays.length) h+='<div class="cs-r"><span>مفيش دفعات</span></div>';
@@ -234,14 +234,14 @@
     var pays=ov.querySelectorAll('[data-aspay]');
     pays.forEach(function(b){
       var id=b.getAttribute('data-aspay');
-      if(b.parentNode.querySelector('[data-cs="'+id+'"]')) return;
+      if(b.parentNode.querySelector('[data-cst="'+id+'"]')) return;
       var n=document.createElement('button'); n.type='button'; n.className='as-v'; n.style.marginInlineStart='6px';
-      n.setAttribute('data-cs',id); n.textContent='📄 كشف حساب';
+      n.setAttribute('data-cst',id); n.textContent='📄 كشف حساب';
       b.insertAdjacentElement('afterend',n);
     });
-    if(pays.length&&!ov.querySelector('[data-csall]')){
+    if(pays.length&&!ov.querySelector('[data-cstall]')){
       var a=document.createElement('button'); a.type='button'; a.className='as-v'; a.style.cssText='display:block;width:100%;margin:0 0 10px';
-      a.setAttribute('data-csall','1'); a.textContent='📊 شيت مبيعات كل الصيدليات (Excel)';
+      a.setAttribute('data-cstall','1'); a.textContent='📊 شيت مبيعات كل الصيدليات (Excel)';
       var first=ov.querySelector('.as-c'); if(first) first.parentNode.insertBefore(a,first);
     }
   }
@@ -249,11 +249,11 @@
   new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(function(){try{inject()}catch(e){}},120); }).observe(document.body,{childList:true,subtree:true});
 
   document.addEventListener('click',function(e){
-    var t=e.target.closest&&e.target.closest('[data-cs],[data-csall],[data-csx],[data-csxl]'); if(!t) return;
+    var t=e.target.closest&&e.target.closest('[data-cst],[data-cstall],[data-cstx],[data-cstxl]'); if(!t) return;
     e.preventDefault();
-    if(t.hasAttribute('data-csx')){ var o=q('#cs-ov'); if(o) o.remove(); return; }
-    if(t.hasAttribute('data-csxl')) return excelOne();
-    if(t.hasAttribute('data-csall')) return excelAll();
-    var id=t.getAttribute('data-cs'); if(id) openStmt(id);
+    if(t.hasAttribute('data-cstx')){ var o=q('#cs-ov'); if(o) o.remove(); return; }
+    if(t.hasAttribute('data-cstxl')) return excelOne();
+    if(t.hasAttribute('data-cstall')) return excelAll();
+    var id=t.getAttribute('data-cst'); if(id) openStmt(id);
   });
 }catch(e){ console.warn('cosmo-statement',e); }})();

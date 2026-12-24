@@ -1,4 +1,4 @@
-/* cosmo-search.js v5 — البحث عن منتج + صفحة المنتج (زائر وعميل) + شريط بحث للزائر
+/* cosmo-search.js v6 — البحث عن منتج + صفحة المنتج (زائر وعميل) + شريط بحث للزائر
    v3: صفحة منتج كاملة (صورة كبيرة + وصف + أرخص سعر + نسخ/مشاركة الرابط) + رابط مباشر ?product=رقم-المنتج + ألوان التطبيق.
    بيعتمد على شريط البحث الموجود (#sh-q) وعلى الدوال store_search و store_product_offers و store_product_info.
    لو حصل أي خطأ الشاشة بتكمل زي ما هي. لازم يتحمّل آخر ملف في index.html. */
@@ -41,7 +41,8 @@
     '.cfq-pp b{font-size:26px;color:#241947}.cfq-pp s{color:#7a7590;font-size:14px}' +
     '.cfq-off{background:#c0152b;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}' +
     '.cfq-desc{background:#fdf8e8;border:2px solid #FBBC0E;border-radius:16px;padding:12px 14px;margin:12px 0;line-height:1.8;white-space:pre-line;font-size:14px;color:#2a2640}' +
-    '.cfq-desc b{color:#3B2178}';
+    '.cfq-desc b{color:#3B2178}' +
+    '.cfq-go{display:inline-block;margin-top:6px;background:#3B2178;color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   /* ---------- أدوات ---------- */
@@ -121,7 +122,7 @@
     h += prs.length ? prs.map(function (x) {
       PRODS[x.id] = x;
       var n = Number(x.pharmacies_count) || 0;
-      return '<div class="cfq-row" data-cs="prod" data-id="' + esc(x.id) + '"><div class="cfq-img">' + thumb(imgUrl(x.image_path), '🧴') + '</div>' +
+      return '<div class="cfq-row" data-cfq="prod" data-id="' + esc(x.id) + '"><div class="cfq-img">' + thumb(imgUrl(x.image_path), '🧴') + '</div>' +
         '<div class="cfq-b"><div class="cfq-n">' + esc(x.name) + '</div><div class="cfq-m">' + esc(x.brand || '') + '</div>' +
         '<div class="cfq-m">متوفر في ' + n + ' ' + (n === 1 ? 'صيدلية' : 'صيدليات') + '</div></div>' +
         '<div class="cfq-pr"><span class="muted">يبدأ من</span><br>' + money(x.min_price) + '</div></div>';
@@ -152,7 +153,7 @@
   function drawChips() {
     var c = document.getElementById('cfq-chips'); if (!c) return;
     c.innerHTML = SORTS.map(function (s) {
-      return '<button type="button" class="cfq-chip' + (OS.sort === s[0] ? ' on' : '') + '" data-cs="sort" data-s="' + s[0] + '">' + s[1] + '</button>';
+      return '<button type="button" class="cfq-chip' + (OS.sort === s[0] ? ' on' : '') + '" data-cfq="sort" data-s="' + s[0] + '">' + s[1] + '</button>';
     }).join('');
   }
   function offerRow(o) {
@@ -166,7 +167,7 @@
       '<div class="cfq-b"><div class="cfq-n">' + esc(o.business_name) + (o.is_open === false ? '<span class="cfq-tag cfq-cl">مغلقة</span>' : '') + '</div>' +
       '<div class="cfq-m">' + rating + (dist ? ' · ' + dist : '') + '</div>' +
       '<div class="cfq-m"><span class="cfq-tag ' + (inS ? 'cfq-ok' : 'cfq-no') + '">' + (inS ? 'متوفر' : 'غير متوفر') + '</span></div></div>' +
-      '<div class="cfq-pr">' + money(pr) + (old > pr ? '<s>' + money(old) + '</s>' : '') + '</div></div>';
+      '<div class="cfq-pr">' + money(pr) + (old > pr ? '<s>' + money(old) + '</s>' : '') + (inS ? '<span class="cfq-go">اطلبه الآن ←</span>' : '') + '</div></div>';
   }
   function paintPrice(list) {
     var box = document.getElementById('cfq-hp'); if (!box) return;
@@ -200,7 +201,7 @@
       return a.i - b.i;
     });
     box.innerHTML = l.length
-      ? l.map(function (o) { return offerRow(o.x); }).join('') + '<p class="muted">اضغط على الصيدلية لدخول متجرها وإكمال الطلب.</p>'
+      ? l.map(function (o) { return offerRow(o.x); }).join('') + '<p class="muted">اضغط «اطلبه الآن» وهيفتحلك المنتج جوه متجر الصيدلية تضيفه للسلة.</p>'
       : '<p class="muted">مفيش صيدليات فيها المنتج ده دلوقتي.</p>';
   }
   async function loadInfo(p) {
@@ -222,13 +223,13 @@
     OS.p = p; OS.pos = savedPos(); OS.sort = OS.pos ? 'nearest' : 'price';
     main.classList.remove('cfq-on');
     var u = imgUrl(p.image_path);
-    main.innerHTML = '<div class="card"><div class="cfq-top"><button type="button" class="ghost" data-cs="back">→ رجوع</button>' +
-      '<button type="button" class="cfq-sh" data-cs="share">↗ شارك</button></div>' +
+    main.innerHTML = '<div class="card"><div class="cfq-top"><button type="button" class="ghost" data-cfq="back">→ رجوع</button>' +
+      '<button type="button" class="cfq-sh" data-cfq="share">↗ شارك</button></div>' +
       '<div class="cfq-big">' + (u ? '<img src="' + esc(u) + '" alt="" onerror="this.outerHTML=\'<div style=font-size:60px>🧴</div>\'">' : '<div style="font-size:60px">🧴</div>') + '</div>' +
       (p.brand ? '<div class="cfq-br">الماركة: ' + esc(p.brand) + '</div>' : '') +
       '<h2 style="margin:4px 0">' + esc(p.name) + '</h2><div class="muted" id="cfq-hc">' + esc(p.category || '') + '</div>' +
       '<div id="cfq-hp"></div><div id="cfq-hd"></div>' +
-      '<button type="button" class="ghost" data-cs="copy" style="width:100%">🔗 نسخ رابط المنتج</button></div>' +
+      '<button type="button" class="ghost" data-cfq="copy" style="width:100%">🔗 نسخ رابط المنتج</button></div>' +
       '<div class="cfq-h">اطلبه من</div>' +
       '<div class="cfq-chips" id="cfq-chips" style="margin-top:0"></div><div id="cfq-ol" style="margin-top:10px"></div>';
     drawChips(); window.scrollTo(0, 0);
@@ -270,11 +271,12 @@
     try {
       var sh = e.target && e.target.closest ? e.target.closest('[data-act="cshop"]') : null;
       if (sh) PENDING = (sh.classList.contains('cfq-of') && OS.p) ? { name: String(OS.p.name || ''), t: Date.now() } : null;
+      if (sh && sh.classList.contains('cfq-of') && OS.p) window.__cfWantOpen = { k: String(OS.p.brand || '').trim() + '|' + String(OS.p.name || '').trim(), t: Date.now() };
     } catch (er) { }
   }, true);
   document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-cs]') : null; if (!t) return;
-    var k = t.getAttribute('data-cs');
+    var t = e.target && e.target.closest ? e.target.closest('[data-cfq]') : null; if (!t) return;
+    var k = t.getAttribute('data-cfq');
     if (k === 'prod') { var p = PRODS[t.getAttribute('data-id')]; if (p) run(function () { return openOffers(p); }); }
     else if (k === 'sort') run(function () { return setSort(t.getAttribute('data-s')); });
     else if (k === 'back') run(back);
@@ -317,8 +319,8 @@
       PIDDONE = true;
       run(function () { return openById(PID); });
     }
-    if (!i || i.getAttribute('data-cs')) return;
-    i.setAttribute('data-cs', '1');
+    if (!i || i.getAttribute('data-cfq')) return;
+    i.setAttribute('data-cfq', '1');
     i.placeholder = 'ابحث عن صيدلية أو منتج';
     if (RESTORE && LASTQ) {
       RESTORE = false;

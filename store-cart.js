@@ -118,6 +118,8 @@
       },4500);
     }
     patchCards(); paintBar(); window.scrollTo(0,0);
+    const want=window.__cfWantOpen; window.__cfWantOpen=null;
+    if(want&&Date.now()-want.t<30000&&CS&&CS.map[want.k]) openDetail(want.k);
   }
 
   function patchCards(){
