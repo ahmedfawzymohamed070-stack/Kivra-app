@@ -1,9 +1,35 @@
-/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v3: وصف المنتج + مشاركة المنتج + ألوان التطبيق + إخفاء الإضافة لما الكمية صفر */
+/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v4: زرار سلة في الهيدر (عميل وزائر) + السلة بتتحفظ + سلة لكل صيدلية + وصف + مشاركة + ألوان */
 (function(){
   const SPID=new URLSearchParams(location.search).get('store')||'';
   let SPDONE=false, LAST='', BUSY=false;
   let CS=null, MODE='delivery', DK='', DQ=1;
   const CARTS={}, CF={n:'',p:'',a:'',t:''};
+  const CTX={}; let CX=null;
+  const LSK='cf_carts_v1';
+  const slim=it=>({id:it.id,catalog_id:it.catalog_id,name:it.name,brand:it.brand,category:it.category,price:it.price,old_price:it.old_price,sale_ends:it.sale_ends,stock:it.stock,image_path:it.image_path});
+  function saveCarts(){
+    try{
+      const o={};
+      Object.keys(CARTS).forEach(pid=>{
+        const c=CARTS[pid]; if(!c||!Object.keys(c).length) return;
+        const x=CTX[pid];
+        o[pid]={ctx:x?{id:x.id,name:x.name,phone:x.phone,prof:x.prof}:null,items:Object.values(c).map(v=>({q:v.q,it:slim(v.it)}))};
+      });
+      localStorage.setItem(LSK,JSON.stringify(o));
+    }catch(e){}
+  }
+  function loadCarts(){
+    try{
+      const o=JSON.parse(localStorage.getItem(LSK)||'{}');
+      Object.keys(o).forEach(pid=>{
+        const e=o[pid]; if(!e||!e.items||!e.items.length) return;
+        const c={};
+        e.items.forEach(x=>{ if(x&&x.it&&x.it.id!=null) c[x.it.id]={it:x.it,q:Math.max(1,Number(x.q)||1)}; });
+        if(Object.keys(c).length){ CARTS[pid]=c; if(e.ctx) CTX[pid]=e.ctx; }
+      });
+    }catch(e){}
+  }
+  loadCarts();
 
   const st=document.createElement('style');
   st.textContent=`
@@ -44,14 +70,16 @@
   .sx-seg button.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff}
   .sx-sum div{display:flex;justify-content:space-between;padding:3px 0}
   #sx-desc{margin:10px 0;white-space:pre-line;line-height:1.8;color:#2a3331;font-size:14px}
-  .sf-cat u{background:#EFE9FA!important}.sf-cat.on u{border-color:#3B2178!important;background:#E2D8F5!important}.sf-bt u{color:#3B2178!important;background:#EFE9FA!important}.sf-i{background:#f1eef8!important}.sf-p b{color:#241947!important}.sf-h a{color:#3B2178!important}.sx-add{background:linear-gradient(135deg,#3B2178,#5B3AA6)!important;color:#fff!important}`;
+  .sf-cat u{background:#EFE9FA!important}.sf-cat.on u{border-color:#3B2178!important;background:#E2D8F5!important}.sf-bt u{color:#3B2178!important;background:#EFE9FA!important}.sf-i{background:#f1eef8!important}.sf-p b{color:#241947!important}.sf-h a{color:#3B2178!important}.sx-add{background:linear-gradient(135deg,#3B2178,#5B3AA6)!important;color:#fff!important}
+  #sx-hc{position:relative}#sx-hc i{position:absolute;top:-4px;right:-4px;background:#c0152b;color:#fff;border-radius:99px;min-width:18px;height:18px;padding:0 5px;font:700 11px/18px system-ui;font-style:normal;text-align:center;display:none}`;
   document.head.appendChild(st);
 
   const num=v=>{const n=Number(v);return isFinite(n)?n:0};
   const waNum=p=>{let d=String(p||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); else if(d.startsWith('0')) d='20'+d.slice(1); return d};
   const imgUrl=p=>!p?'':/^https?:/.test(p)?p:sb.storage.from('product-images').getPublicUrl(p).data.publicUrl;
   const keyOf=x=>String(x.brand||'').trim()+'|'+String(x.name||'').trim();
-  const cartOf=()=>CS?(CARTS[CS.id]=CARTS[CS.id]||{}):{};
+  const CC=()=>CX||CS;
+  const cartOf=()=>{ const s=CC(); return s?(CARTS[s.id]=CARTS[s.id]||{}):{}; };
   const cartCount=()=>CS?Object.values(CARTS[CS.id]||{}).reduce((s,x)=>s+x.q,0):0;
   function disc(x){
     const o=num(x.old_price), p=num(x.price);
@@ -60,16 +88,18 @@
     return {off:Math.round((1-p/o)*100),old:o,ltd:!!x.sale_ends};
   }
   function totals(){
-    const c=cartOf(), p=CS.prof; let sub=0,n=0;
+    const c=cartOf(), p=CC().prof; let sub=0,n=0;
     Object.values(c).forEach(x=>{sub+=num(x.it.price)*x.q;n+=x.q});
     let fee=0;
     if(MODE==='delivery'){ fee=num(p.delivery_fee); const fo=num(p.free_over); if(fo>0&&sub>=fo) fee=0; }
     return {sub,n,fee,tot:sub+fee};
   }
   function addCart(it,q){
-    const c=cartOf(), cur=(c[it.id]?c[it.id].q:0)+q, mx=num(it.stock);
+    const c=(CARTS[CS.id]=CARTS[CS.id]||{}), cur=(c[it.id]?c[it.id].q:0)+q, mx=num(it.stock);
     if(cur>mx) toast('الكمية المتاحة '+mx+' فقط');
-    c[it.id]={it,q:Math.max(1,Math.min(cur,mx))}; paintBar();
+    c[it.id]={it,q:Math.max(1,Math.min(cur,mx))};
+    CTX[CS.id]={id:CS.id,name:CS.name,phone:CS.phone,prof:CS.prof};
+    saveCarts(); paintBar(); paintHdr();
   }
 
   async function enhance(id){
@@ -81,11 +111,20 @@
     if(!pub.error&&pub.data){ prof=pub.data.profile||{}; banners=pub.data.banners||[]; cfg=!!pub.data.configured; }
     const list=(items.error?[]:items.data)||[], map={};
     list.forEach(x=>{ if(!map[keyOf(x)]) map[keyOf(x)]=x; });
+    if(!items.error){
+      const ec=CARTS[id];
+      if(ec){
+        const by={}; list.forEach(x=>{ by[String(x.id)]=x; });
+        Object.keys(ec).forEach(k=>{ const f=by[k]; if(!f||num(f.stock)<=0) delete ec[k]; else { ec[k].it=f; ec[k].q=Math.min(ec[k].q,num(f.stock)); } });
+        saveCarts();
+      }
+    }
     const card0=main.querySelector('.card'), tel=main.querySelector('a[href^="tel:"]');
     const phone=tel?tel.getAttribute('href').slice(4):'';
     const name=((main.querySelector('h2')||{}).textContent||'').trim();
     const addr=((card0&&card0.querySelector('.muted'))||{}).textContent||'';
-    CS={id,name,phone,prof:Object.assign({},prof),map};
+    CS={id,name,phone,prof:Object.assign({},prof),map}; CX=null;
+    CTX[id]={id,name,phone,prof:CS.prof}; saveCarts(); paintHdr();
     if(prof.pickup===false) MODE='delivery';
     if(typeof ME!=='undefined'&&ME){ CF.n=CF.n||ME.business_name||''; CF.p=CF.p||ME.phone||''; CF.a=CF.a||ME.address||''; }
     const open=prof.is_open!==false, ch=[];
@@ -176,11 +215,12 @@
     }
   }
   function openCart(){
-    if(!CS) return;
+    const S=CC(); if(!S) return;
+    try{ if(typeof ME!=='undefined'&&ME){ CF.n=CF.n||ME.business_name||''; CF.p=CF.p||ME.phone||''; CF.a=CF.a||ME.address||''; } }catch(e){}
     const c=Object.values(cartOf());
     if(!c.length){ closeSheet(); return; }
-    const t=totals(), p=CS.prof, mo=num(p.min_order), low=t.sub<mo, pk=p.pickup!==false, dl=MODE==='delivery';
-    sheet(`<button type="button" class="sx-x" data-sxa="close">✕</button><h2>🛒 سلتك من ${esc(CS.name)}</h2>
+    const t=totals(), p=S.prof, mo=num(p.min_order), low=t.sub<mo, pk=p.pickup!==false, dl=MODE==='delivery';
+    sheet(`<button type="button" class="sx-x" data-sxa="close">✕</button><h2>🛒 سلتك من ${esc(S.name)}</h2>
     ${c.map(x=>`<div class="sx-ci"><div style="flex:1;min-width:0"><b>${esc(x.it.name)}</b><div class="muted">${money(x.it.price)}</div></div>
     <div class="sx-q"><button type="button" data-sxa="cq" data-i="${esc(x.it.id)}" data-d="-1">−</button><b>${x.q}</b><button type="button" data-sxa="cq" data-i="${esc(x.it.id)}" data-d="1">+</button></div></div>`).join('')}
     ${pk?`<div class="sx-seg"><button type="button" class="${dl?'on':''}" data-sxa="mode" data-m="delivery">🛵 توصيل</button><button type="button" class="${dl?'':'on'}" data-sxa="mode" data-m="pickup">🏬 استلام من الصيدلية</button></div>`:''}
@@ -193,23 +233,25 @@
     <div><b>الإجمالي</b><b>${money(t.tot)}</b></div></div>
     ${low?`<p class="lock">أقل قيمة للطلب ${money(mo)}، ناقص ${money(mo-t.sub)}</p>`:''}
     <button type="button" style="width:100%" data-sxa="send">إرسال الطلب على واتساب</button>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-sxa="go" data-p="${esc(S.id)}">🏪 كمّل تسوق من المتجر</button><button type="button" class="ghost" data-sxa="delc" data-p="${esc(S.id)}">🗑 فضّي السلة</button></div>
     <p class="muted">الطلب بيتبعت للصيدلية على واتساب، والدفع والتأكيد معاها مباشرة.</p>`);
   }
   function send(){
-    const c=Object.values(cartOf()), t=totals(), p=CS.prof, dl=MODE==='delivery', mo=num(p.min_order);
+    const S=CC(); if(!S) throw new Error('السلة فاضية');
+    const c=Object.values(cartOf()), t=totals(), p=S.prof, dl=MODE==='delivery', mo=num(p.min_order);
     if(!c.length) throw new Error('السلة فاضية');
     if(p.is_open===false) throw new Error('المتجر مغلق حالياً');
     if(t.sub<mo) throw new Error('أقل قيمة للطلب '+money(mo));
     if(!CF.n.trim()) throw new Error('اكتب اسمك');
     if(String(CF.p).replace(/\D/g,'').length<8) throw new Error('اكتب رقم موبايل صحيح');
     if(dl&&!CF.a.trim()) throw new Error('اكتب عنوان التوصيل');
-    const to=waNum(CS.phone); if(!to) throw new Error('رقم الصيدلية مش متاح');
-    const L=['طلب جديد من CosmoFast 🛒','الصيدلية: '+CS.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
+    const to=waNum(S.phone); if(!to) throw new Error('رقم الصيدلية مش متاح');
+    const L=['طلب جديد من CosmoFast 🛒','الصيدلية: '+S.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
     c.forEach(x=>L.push('- '+x.it.name+' × '+x.q+' = '+money(num(x.it.price)*x.q)));
     L.push('','المنتجات: '+money(t.sub)); if(dl) L.push('التوصيل: '+(t.fee?money(t.fee):'مجاني'));
     L.push('الإجمالي: '+money(t.tot)); if(CF.t.trim()) L.push('ملاحظات: '+CF.t.trim());
     window.open('https://wa.me/'+to+'?text='+encodeURIComponent(L.join('\n')),'_blank');
-    CARTS[CS.id]={}; closeSheet(); paintBar(); toast('كمّل إرسال الطلب من واتساب');
+    CARTS[S.id]={}; saveCarts(); closeSheet(); paintBar(); paintHdr(); toast('كمّل إرسال الطلب من واتساب');
   }
   async function shareProduct(it){
     const url=location.origin+'/?product='+encodeURIComponent(it.catalog_id||it.id);
@@ -220,11 +262,63 @@
     }
     toast(ok2?'تم نسخ رابط المنتج':'مقدرتش أنسخ الرابط');
   }
+  function hdrTotal(){ return Object.keys(CARTS).reduce((s,p)=>s+Object.values(CARTS[p]||{}).reduce((a,x)=>a+x.q,0),0); }
+  function paintHdr(){
+    try{
+      const r=(typeof ME!=='undefined'&&ME)?ME.role:null;
+      const h=document.querySelector('header'); let b=document.getElementById('sx-hc');
+      if(!h||(r&&r!=='customer')){ if(b) b.remove(); return; }
+      if(!b){
+        b=document.createElement('button'); b.id='sx-hc'; b.type='button'; b.setAttribute('data-sxa','hcarts'); b.setAttribute('aria-label','السلة'); b.innerHTML='🛒<i id="sx-hn"></i>';
+        const bell=[].find.call(h.querySelectorAll('button'),x=>/🔔/.test(x.textContent||''));
+        if(bell&&bell.parentNode){ b.className=bell.className; b.style.cssText=bell.style.cssText; b.style.position='relative'; bell.parentNode.insertBefore(b,bell); }
+        else h.appendChild(b);
+      }
+      const n=hdrTotal(), bd=b.querySelector('#sx-hn');
+      if(bd){ bd.textContent=n||''; bd.style.display=n?'block':'none'; }
+    }catch(e){}
+  }
+  function openCartsList(pids){
+    sheet('<button type="button" class="sx-x" data-sxa="close">✕</button><h2>🛒 سلاتك</h2>'+pids.map(p=>{
+      const c=Object.values(CARTS[p]||{}), n=c.reduce((s,x)=>s+x.q,0), sub=c.reduce((s,x)=>s+num(x.it.price)*x.q,0), nm=(CTX[p]||{}).name||'صيدلية';
+      return '<div class="sx-ci"><div style="flex:1;min-width:0"><b>'+esc(nm)+'</b><div class="muted">'+n+' منتج · '+money(sub)+'</div></div><button type="button" data-sxa="hopen" data-p="'+esc(p)+'">كمّل الطلب</button></div>';
+    }).join('')+'<p class="muted">كل صيدلية ليها سلة وطلب لوحدها.</p>');
+  }
+  async function openCartFor(pid){
+    if(CS&&String(CS.id)===String(pid)){ CX=null; return openCart(); }
+    const ctx=CTX[pid]; if(!ctx){ toast('مقدرتش أفتح السلة دي، ادخل المتجر الأول'); return; }
+    toast('جاري تحديث السلة...');
+    CX={id:pid,name:ctx.name,phone:ctx.phone,prof:ctx.prof||{}};
+    try{
+      const [pub,iv]=await Promise.all([sb.rpc('store_public_profile',{p_pharmacy:pid}),sb.rpc('store_view',{p_pharmacy:pid})]);
+      if(pub&&!pub.error&&pub.data&&pub.data.profile){ CX.prof=Object.assign({},pub.data.profile); ctx.prof=CX.prof; }
+      if(iv&&!iv.error&&Array.isArray(iv.data)){
+        const by={}; iv.data.forEach(x=>{ by[String(x.id)]=x; });
+        const c=CARTS[pid]||{}; let gone=0;
+        Object.keys(c).forEach(k=>{ const f=by[k]; if(!f||num(f.stock)<=0){ delete c[k]; gone++; } else { c[k].it=f; c[k].q=Math.min(c[k].q,num(f.stock)); } });
+        if(gone) toast('اتشال '+gone+' منتج لأنه مش متاح دلوقتي');
+      }
+    }catch(e){}
+    saveCarts(); paintHdr();
+    if(!Object.keys(CARTS[pid]||{}).length){ closeSheet(); return; }
+    openCart();
+  }
+  function openHeaderCart(){
+    const pids=Object.keys(CARTS).filter(p=>Object.keys(CARTS[p]||{}).length);
+    if(!pids.length){ toast('السلة فاضية. اختار صيدلية وضيف منتجات'); return; }
+    if(pids.length===1) return openCartFor(pids[0]);
+    openCartsList(pids);
+  }
   function act(a){
     const k=a.dataset.sxa;
     if(k==='close') return closeSheet();
-    if(k==='cart') return openCart();
-    if(!CS) return;
+    if(k==='cart'){ CX=null; return openCart(); }
+    if(k==='hcarts') return openHeaderCart();
+    if(k==='hopen') return openCartFor(a.dataset.p);
+    if(k==='go'){ const p=a.dataset.p; closeSheet(); if(CS&&String(CS.id)===String(p)) return; return A.cshop({dataset:{id:p}}); }
+    if(k==='delc'){ delete CARTS[a.dataset.p]; saveCarts(); closeSheet(); paintBar(); paintHdr(); toast('تم تفريغ السلة'); return; }
+    if(k==='cq'||k==='mode'||k==='send'){ if(!CC()) return; }
+    else if(!CS) return;
     if(k==='share'){ const it=CS.map[DK]; if(it) return shareProduct(it); return; }
     if(k==='add'){ const c=a.closest('.sf-c'), it=c&&CS.map[c.dataset.sxk]; if(it){ addCart(it,1); toast('تمت الإضافة للسلة'); } return; }
     if(k==='dq'){ const it=CS.map[DK]; if(!it) return; DQ=Math.max(1,Math.min(num(it.stock),DQ+Number(a.dataset.d))); document.getElementById('sx-dq').textContent=DQ; return; }
@@ -233,7 +327,7 @@
       const c=cartOf(), x=c[a.dataset.i]; if(!x) return;
       const q=x.q+Number(a.dataset.d);
       if(q<=0) delete c[a.dataset.i]; else x.q=Math.min(q,num(x.it.stock));
-      paintBar(); openCart(); return;
+      saveCarts(); paintBar(); paintHdr(); openCart(); return;
     }
     if(k==='mode'){ MODE=a.dataset.m; openCart(); return; }
     if(k==='send') return send();
@@ -259,6 +353,7 @@
     SPDONE=true; run(()=>A.cshop({dataset:{id:SPID}}));
   }
   function tick(){
+    paintHdr();
     const sf=document.getElementById('sf');
     if(!sf){ if(CS){ CS=null; closeSheet(); paintBar(); } openDeep(); return; }
     if(CS){ patchCards(); paintBar(); return; }
@@ -267,5 +362,6 @@
     }
   }
   let tm=null;
+  paintHdr();
   try{ new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(tick,60); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
