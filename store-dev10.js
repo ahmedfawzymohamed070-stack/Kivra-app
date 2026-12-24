@@ -100,7 +100,7 @@
   } catch (e) {}
 
   /* رقم نسخة ملفات المتجر: غيّره (12 ← 13 ...) كل ما تعدّل أي ملف متجر، عشان المتصفح يحمّل النسخة الجديدة */
-  var FV = '14';
+  var FV = '16';
   var FILES = ['kivra-store.js', 'kivra-customer.js', 'signup-labels.js',
                'store-pharmacy.js', 'store-front.js', 'store-home.js',
                'store-cart.js', 'store-profile2.js', 'store-km2.js', 'store-order2.js', 'store-tabs.js'];

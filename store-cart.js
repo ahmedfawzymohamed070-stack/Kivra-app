@@ -1,4 +1,4 @@
-/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v4: زرار سلة في الهيدر (عميل وزائر) + السلة بتتحفظ + سلة لكل صيدلية + وصف + مشاركة + ألوان */
+/* CosmoFast: متجر العميل الاحترافي (غلاف وبانرات + تفاصيل المنتج + سلة + إرسال الطلب على واتساب) — v5: إرسال الطلب بيتسجّل في النظام (store_place_order) بدل واتساب + v4: زرار سلة في الهيدر (عميل وزائر) + السلة بتتحفظ + سلة لكل صيدلية + وصف + مشاركة + ألوان */
 (function(){
   const SPID=new URLSearchParams(location.search).get('store')||'';
   let SPDONE=false, LAST='', BUSY=false;
@@ -232,12 +232,27 @@
     ${dl?`<div><span>التوصيل</span><span>${t.fee?money(t.fee):'مجاني'}</span></div>`:''}
     <div><b>الإجمالي</b><b>${money(t.tot)}</b></div></div>
     ${low?`<p class="lock">أقل قيمة للطلب ${money(mo)}، ناقص ${money(mo-t.sub)}</p>`:''}
-    <button type="button" style="width:100%" data-sxa="send">إرسال الطلب على واتساب</button>
+    <button type="button" style="width:100%" data-sxa="send">إرسال الطلب للصيدلية</button>
     <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-sxa="go" data-p="${esc(S.id)}">🏪 كمّل تسوق من المتجر</button><button type="button" class="ghost" data-sxa="delc" data-p="${esc(S.id)}">🗑 فضّي السلة</button></div>
-    <p class="muted">الطلب بيتبعت للصيدلية على واتساب، والدفع والتأكيد معاها مباشرة.</p>`);
+    <p class="muted">الطلب بيتبعت للصيدلية جوه التطبيق، والدفع والتأكيد معاها مباشرة.</p>`);
   }
-  function send(){
+  let LASTWA='';
+  function getPos(){
+    try{ const c=JSON.parse(sessionStorage.getItem('kv_pos')||'null'); if(c&&Date.now()-c.t<600000) return Promise.resolve(c); }catch(e){}
+    return new Promise(res=>{
+      if(!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(p=>{
+        const o={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()};
+        try{ sessionStorage.setItem('kv_pos',JSON.stringify(o)); }catch(e){}
+        res(o);
+      },()=>res(null),{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
+    });
+  }
+  /* تسجيل الطلب فعليًا في النظام (store_place_order) فيظهر عند الصيدلية وفي «طلباتي». واتساب بقى نسخة اختيارية بعد التسجيل */
+  async function placeOrder(){
+    if(window.__cfSending) return;
     const S=CC(); if(!S) throw new Error('السلة فاضية');
+    if(typeof ME==='undefined'||!ME) throw new Error('سجّل دخول الأول عشان تبعت الطلب');
     const c=Object.values(cartOf()), t=totals(), p=S.prof, dl=MODE==='delivery', mo=num(p.min_order);
     if(!c.length) throw new Error('السلة فاضية');
     if(p.is_open===false) throw new Error('المتجر مغلق حالياً');
@@ -245,13 +260,34 @@
     if(!CF.n.trim()) throw new Error('اكتب اسمك');
     if(String(CF.p).replace(/\D/g,'').length<8) throw new Error('اكتب رقم موبايل صحيح');
     if(dl&&!CF.a.trim()) throw new Error('اكتب عنوان التوصيل');
-    const to=waNum(S.phone); if(!to) throw new Error('رقم الصيدلية مش متاح');
-    const L=['طلب جديد من CosmoFast 🛒','الصيدلية: '+S.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
-    c.forEach(x=>L.push('- '+x.it.name+' × '+x.q+' = '+money(num(x.it.price)*x.q)));
-    L.push('','المنتجات: '+money(t.sub)); if(dl) L.push('التوصيل: '+(t.fee?money(t.fee):'مجاني'));
-    L.push('الإجمالي: '+money(t.tot)); if(CF.t.trim()) L.push('ملاحظات: '+CF.t.trim());
-    window.open('https://wa.me/'+to+'?text='+encodeURIComponent(L.join('\n')),'_blank');
-    CARTS[S.id]={}; saveCarts(); closeSheet(); paintBar(); paintHdr(); toast('كمّل إرسال الطلب من واتساب');
+    window.__cfSending=true;
+    try{
+      const sh=document.getElementById('sx-sheet'), up=sh?sh.querySelector('[data-kvu]:checked'):null;
+      const pts=up?(parseInt(up.getAttribute('data-pts'),10)||0):0;
+      const pos=dl?await getPos():null;
+      toast('جاري إرسال الطلب...');
+      const args={p_pharmacy:S.id,p_mode:dl?'delivery':'pickup',p_name:CF.n.trim(),p_phone:CF.p.trim(),p_address:dl?CF.a.trim():'',p_notes:CF.t.trim(),
+        p_lat:pos?pos.lat:null,p_lng:pos?pos.lng:null,p_items:c.map(x=>({id:x.it.id,qty:x.q,name:x.it.name})),p_fee:t.fee};
+      if(pts>0) args.p_points=pts;
+      const id=ok(await sb.rpc('store_place_order',args));
+      const no=String(id).padStart(6,'0'), to=waNum(S.phone);
+      LASTWA='';
+      if(to){
+        const L=['طلب جديد من CosmoFast 🛒','رقم الطلب: '+no,'الصيدلية: '+S.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
+        c.forEach(x=>L.push('- '+x.it.name+' × '+x.q+' = '+money(num(x.it.price)*x.q)));
+        L.push('','الإجمالي: '+money(t.tot)); if(CF.t.trim()) L.push('ملاحظات: '+CF.t.trim());
+        LASTWA='https://wa.me/'+to+'?text='+encodeURIComponent(L.join('\n'));
+      }
+      CARTS[S.id]={}; saveCarts(); paintBar(); paintHdr();
+      sheet('<div style="text-align:center"><div style="font-size:48px">✅</div><h2>تم تسجيل طلبك</h2>'+
+        '<p class="muted">رقم الطلب: <b>'+esc(no)+'</b></p>'+
+        (LASTWA
+          ?'<a href="'+esc(LASTWA)+'" target="_blank" rel="noopener" style="display:block;background:#25D366;color:#fff!important;text-decoration:none;font-weight:800;text-align:center;border-radius:14px;padding:14px;margin:10px 0">📲 ابعت الطلب على واتساب الصيدلية</a>'+
+           '<p class="muted">الطلب اتسجّل في التطبيق. دوس الزرار الأخضر وبعدين «إرسال» جوه واتساب عشان الصيدلية تشوفه فورًا.</p>'
+          :'<p class="muted">مفيش رقم واتساب للصيدلية دي. الصيدلية هتشوف الطلب من التطبيق.</p>')+
+        '<button type="button" style="width:100%" data-sxa="myorders">متابعة طلباتي</button>'+
+        '<button type="button" class="ghost" style="width:100%;margin-top:8px" data-sxa="close">تمام</button></div>');
+    }finally{ window.__cfSending=false; }
   }
   async function shareProduct(it){
     const url=location.origin+'/?product='+encodeURIComponent(it.catalog_id||it.id);
@@ -317,6 +353,8 @@
     if(k==='hopen') return openCartFor(a.dataset.p);
     if(k==='go'){ const p=a.dataset.p; closeSheet(); if(CS&&String(CS.id)===String(p)) return; return A.cshop({dataset:{id:p}}); }
     if(k==='delc'){ delete CARTS[a.dataset.p]; saveCarts(); closeSheet(); paintBar(); paintHdr(); toast('تم تفريغ السلة'); return; }
+    if(k==='wa'){ if(LASTWA) window.open(LASTWA,'_blank'); return; }
+    if(k==='myorders'){ closeSheet(); const b=[].find.call(document.querySelectorAll('button,a'),x=>x.id!=='sx-hc'&&(x.textContent||'').replace(/\s+/g,'').indexOf('طلباتي')>-1); if(b) b.click(); return; }
     if(k==='cq'||k==='mode'||k==='send'){ if(!CC()) return; }
     else if(!CS) return;
     if(k==='share'){ const it=CS.map[DK]; if(it) return shareProduct(it); return; }
@@ -330,9 +368,14 @@
       saveCarts(); paintBar(); paintHdr(); openCart(); return;
     }
     if(k==='mode'){ MODE=a.dataset.m; openCart(); return; }
-    if(k==='send') return send();
+    if(k==='send') return placeOrder();
   }
 
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('[data-sxa="send"]'); if(!b) return;
+    e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+    run(placeOrder);
+  },true);
   document.addEventListener('click',e=>{
     const a=e.target.closest('[data-sxa]');
     if(a){ e.preventDefault(); run(async()=>act(a)); return; }
