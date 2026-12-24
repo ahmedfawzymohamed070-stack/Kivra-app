@@ -1,9 +1,14 @@
-/* cosmo-profile-edit.js — تعديل الاسم والموبايل من كارت «بيانات الحساب» (صيدلية / مخزن / عميل).
-   ملف إضافي بس: مفيش تغيير في ملفات تانية ولا في الداتابيز. بيحدّث صف الحساب بتاعه هو بس. */
+/* cosmo-profile-edit.js v2 — تعديل الاسم والموبايل من كارت «بيانات الحساب» (صيدلية / مخزن / عميل).
+   v2: (١) لو الكارت فيه نموذج تعديل أصلًا (زي العميل: اسم وموبايل وعنوان) مبنضيفش نموذج تاني ولو اتضاف قبل كده بنشيله.
+       (٢) النموذج بقى مخفي فعلًا لحد ما تدوس «تعديل» (كان ظاهر دايمًا لأن الستايل كان بيتغلب على hidden).
+   مفيش تغيير في ملفات تانية ولا في الداتابيز. بيحدّث صف الحساب بتاعه هو بس. */
 (function(){
   if(window.__cfProfEdit)return;window.__cfProfEdit=1;
   var runs=0,timer=null,mo=null,busy=false;
   var ROLES={pharmacy:1,warehouse:1,customer:1};
+  var st=document.createElement('style');
+  st.textContent='[data-cfe="box"] [hidden]{display:none!important}';
+  document.head.appendChild(st);
   function E(s){return (typeof esc==='function')?esc(s==null?'':s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function digits(s){
     return String(s||'').replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632)})
@@ -23,12 +28,19 @@
     }
     return out;
   }
+  /* هل الكارت فيه نموذج تعديل تاني غير بتاعنا؟ */
+  function hasOwnForm(c){
+    var ins=c.querySelectorAll('input,textarea,select');
+    for(var i=0;i<ins.length;i++){ if(!ins[i].closest('[data-cfe="box"]')) return true; }
+    return false;
+  }
   function inject(){
     if(!me())return;
     var cs=accountCards();
     for(var i=0;i<cs.length;i++){
-      var c=cs[i];
-      if(c.querySelector('[data-cfe]'))continue;
+      var c=cs[i], mine=c.querySelector('[data-cfe="box"]');
+      if(hasOwnForm(c)){ if(mine) mine.remove(); continue; }
+      if(mine)continue;
       var box=document.createElement('div');
       box.setAttribute('data-cfe','box');
       box.innerHTML='<div class="row" style="margin-top:10px"><button type="button" class="ghost" data-cfe="open">✏️ تعديل الاسم والموبايل</button></div>'+
