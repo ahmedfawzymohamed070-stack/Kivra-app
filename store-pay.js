@@ -111,8 +111,8 @@
       +'<div class="sp-h">'+hint(pi)+'</div></div>');
   }
   /* لقطة لحظة الضغط على إرسال (الإجمالي وطريقة الدفع) */
-  document.addEventListener('click',function(e){
-    if(!e.target.closest('[data-sxa="send"]')) return;
+  window.addEventListener('click',function(e){
+    if(!e.target.closest||!e.target.closest('[data-sxa="send"]')) return;
     var sh=q('#sx-sheet'), sm=sh&&sh.querySelector('.sx-sum'), l=sm&&sm.lastElementChild, sp=l&&l.querySelectorAll('span,b');
     SNAP={pay:PAY,ph:PH,total:(sp&&sp.length)?sp[sp.length-1].textContent.trim():''};
   },true);
@@ -122,7 +122,7 @@
     var p=sh.querySelector('.sx-p'); if(!p||!/تم (تسجيل|إرسال) طلبك/.test(p.textContent)) return;
     sh.setAttribute('data-sp','1');
     var s=SNAP; SNAP=null; PAY='cod';
-    Promise.resolve(_r('store_set_order_pay',{p_pay:s.pay})).catch(function(){});
+    var saved=Promise.resolve(_r('store_set_order_pay',{p_pay:s.pay})).then(function(r){ if(r&&r.error) throw r.error; return true; }).catch(function(){ toast('الطلب اتسجّل، بس طريقة الدفع ما اتحفظتش. كلّم الصيدلية'); return false; });
     var pi=PI[s.ph]||{}, num=s.pay==='instapay'?pi.instapay:s.pay==='wallet'?pi.wallet:'', h;
     if(num){
       h='<div class="sp-done">'+LBL[s.pay]+'<br>حوّل <b>'+esc(s.total)+'</b> على:<br><span class="sp-n">'+esc(num)+'</span><br>'
@@ -132,6 +132,8 @@
     } else h='<div class="sp-done">💵 هتدفع <b>'+esc(s.total)+'</b> عند الاستلام.</div>';
     var b=p.querySelector('[data-sxa="close"]');
     if(b) b.insertAdjacentHTML('beforebegin',h); else p.insertAdjacentHTML('beforeend',h);
+    /* فتح إنستا باي تلقائي بعد حفظ طريقة الدفع (روابط ipn.eg الرسمية بس) */
+    if(s.pay==='instapay'&&/^https:\/\/(www\.)?ipn\.eg\//i.test(num)) saved.then(function(okk){ if(okk) setTimeout(function(){ location.href=num; },1200); });
   }
 
   /* ===== الصيدلية: أرقام الدفع جوه بروفايل المتجر ===== */
