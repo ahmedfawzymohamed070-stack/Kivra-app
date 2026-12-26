@@ -6,7 +6,7 @@
   var N=function(v){return Number(v)||0};
   var money=function(n){return N(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
   var dt=function(s){try{return s?new Date(s).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}):''}catch(e){return ''}};
-  var say=function(m){try{if(typeof toast==='function')toast(m);else alert(m)}catch(e){}};
+  var say=function(m){if(window.cfExcel&&window.cfExcel.note)return window.cfExcel.note(m);try{if(typeof toast==='function')toast(m);else alert(m)}catch(e){}};
   var isDel=function(o){return o&&(o.status==='delivered'||o.status==='done')};
   var pname=function(p){p=p||{};return p.business_name||p.name||p.email||'صيدلية'};
   var ST={a:null,orders:[],pays:[],payErr:false,busy:false};
@@ -145,7 +145,7 @@
     o.innerHTML=h;
   }
   async function excelOne(){
-    var a=ST.a; if(!a||ST.busy) return; ST.busy=true; say('جاري تجهيز ملف Excel...');
+    var a=ST.a; if(!a) return say('اقفل الكشف وافتحه تاني'); if(ST.busy) return say('لسه بجهز الملف، استنى شوية'); ST.busy=true; say('جاري تجهيز ملف Excel...');
     try{
       var sel=q('#cs-m'), mv=sel?sel.value:'all6', ml=(mv==='all6')?months(6):[mv], wd=[], wdErr=false;
       try{ wd=(await getWithdraw(ml)).filter(function(x){return x.pharmacy===a.name}); }catch(e){ wdErr=true; console.warn('cosmo-statement wd',e); }
@@ -185,7 +185,7 @@
       else wdSheets(wb,wd,false);
       await save(wb,'كشف-حساب-'+a.name+'-'+stamp()+'.xlsx');
       if(!wdErr) say('اتحمّل الملف ✅');
-    }catch(e){ console.warn('cosmo-statement',e); say('تعذّر عمل ملف Excel (تأكد من الإنترنت)'); }
+    }catch(e){ console.warn('cosmo-statement',e); say('تعذّر عمل ملف Excel: '+(e&&e.message||e)); }
     finally{ ST.busy=false; }
   }
 
@@ -249,12 +249,12 @@
   var tm=null;
   new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(function(){try{inject()}catch(e){}},120); }).observe(document.body,{childList:true,subtree:true});
 
-  document.addEventListener('click',function(e){
+  window.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('[data-cst],[data-cstall],[data-cstx],[data-cstxl]'); if(!t) return;
     e.preventDefault();
     if(t.hasAttribute('data-cstx')){ var o=q('#cs-ov'); if(o) o.remove(); return; }
     if(t.hasAttribute('data-cstxl')) return excelOne();
     if(t.hasAttribute('data-cstall')) return excelAll();
     var id=t.getAttribute('data-cst'); if(id) openStmt(id);
-  });
+  },true);
 }catch(e){ console.warn('cosmo-statement',e); }})();

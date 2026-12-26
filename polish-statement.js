@@ -7,6 +7,11 @@
     var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
     s.onload=res; s.onerror=function(){rej(new Error('تأكد من الإنترنت'))}; document.head.appendChild(s);
   })}
+  function note(m){
+    var n=document.getElementById('cf-note');
+    if(!n){n=document.createElement('div');n.id='cf-note';n.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:2147483647;background:#241947;color:#fff;border-radius:12px;padding:12px;text-align:center;direction:rtl;font-size:14px';document.body.appendChild(n)}
+    n.textContent=m; n.hidden=false; clearTimeout(n.t); n.t=setTimeout(function(){n.hidden=true},9000);
+  }
   function polish(wb){
     wb.eachSheet(function(ws){
       var widths=[], headRow=0;
@@ -40,6 +45,11 @@
   }
   /* sheets: [{name,title,head,rows,num:[أعمدة أرقام من 0],sum:[أعمدة الإجمالي]}] */
   async function download(file,sheets){
+    note('جاري تجهيز ملف Excel...');
+    try{ await make(file,sheets); note('اتحمّل الملف ✅'); }
+    catch(e){ note('فشل التحميل: '+(e&&e.message||e)); }
+  }
+  async function make(file,sheets){
     await load();
     var wb=new ExcelJS.Workbook(); wb.creator='CosmoFast';
     sheets.forEach(function(d){
@@ -63,7 +73,15 @@
     });
     await save(wb,file);
   }
-  window.cfExcel={download:download,save:save};
+  window.cfExcel={download:download,save:save,note:note};
+  window.cfDet={};
+  window.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-csvd]'); if(!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var d=window.cfDet[b.getAttribute('data-csvd')];
+    if(!d) return note('افتح تفاصيل الطلبات تاني وبعدين حمّل');
+    download(d.file,d.sheets);
+  },true);
 })();
 /* polish-statement.js — كشف شهري لكل مخزن في تبويب "العمولة" عند الأدمن (مع تحميل Excel يفتح في Excel).
    بيتحمّل في آخر index.html. لو حصل أي خطأ الصفحة القديمة تفضل زي ما هي. */
@@ -112,11 +130,13 @@
       }).join('') : '<p class="muted">لا توجد طلبات مستلمة في الشهر ده.</p>') +
       (rows.length ? '<div class="row" style="margin-top:8px"><button class="ghost" data-csvd="1">⬇️ تحميل تفاصيل الطلبات (Excel)</button></div>' : '');
     var b = box.querySelector('[data-csvd]');
-    if (b) b.onclick = function () {
+    if (b) {
+      var key = w.warehouse_id + '|' + month;
+      b.setAttribute('data-csvd', key);
       var head = ['رقم الطلب', 'تاريخ الاستلام', 'الصيدلية', 'المبيعات', 'العمولة', 'صافي المخزن'];
       var data = rows.map(function (x) { return [x.order_no, String(x.received_on || '').slice(0, 10), x.pharmacy, r2(x.sales), r2(x.commission), r2(x.net)]; });
-      run(function () { return cfExcel.download('حساب-' + (w.warehouse || 'مخزن') + '-' + month + '.xlsx', [{ name: 'الطلبات', title: w.warehouse + ' — ' + month, head: head, rows: data, num: [3, 4, 5], sum: [3, 4, 5] }]); });
-    };
+      window.cfDet[key] = { file: 'حساب-' + (w.warehouse || 'مخزن') + '-' + month + '.xlsx', sheets: [{ name: 'الطلبات', title: w.warehouse + ' — ' + month, head: head, rows: data, num: [3, 4, 5], sum: [3, 4, 5] }] };
+    }
   }
 
   function drawStatement(out, data, month) {
