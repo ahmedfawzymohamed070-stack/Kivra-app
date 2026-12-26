@@ -195,6 +195,7 @@
   });
 
   function tick(){ try{ tickCart(); tickDone(); tickSet(); tickCards(); }catch(e){ console.warn('store-pay',e); } }
-  new MutationObserver(function(){ clearTimeout(T); T=setTimeout(tick,80); }).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(function(){ if(!T) T=setTimeout(function(){ T=null; tick(); },80); }).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',function(){ setTimeout(tick,150); setTimeout(tick,600); });
   tick();
 }catch(e){ console.warn('store-pay',e); }})();
