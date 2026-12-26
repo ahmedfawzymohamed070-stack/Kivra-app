@@ -304,7 +304,7 @@
         else h.appendChild(b);
       }
       const n=hdrTotal(), bd=b.querySelector('#sx-hn');
-      if(bd){ bd.textContent=n||''; bd.style.display=n?'block':'none'; }
+          if(bd){ const t=n?String(n):''; if(bd.textContent!==t) bd.textContent=t; bd.style.display=n?'block':'none'; }
     }catch(e){}
   }
   function openCartsList(pids){
