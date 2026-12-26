@@ -41,9 +41,63 @@
     if(PAY==='wallet') return 'بعد إرسال الطلب هتلاقي رقم المحفظة تحوّل عليه'+(pi.note?' ('+esc(pi.note)+')':'')+'.';
     return 'هتدفع للمندوب أو في الصيدلية وقت الاستلام.';
   }
+  var cs=document.createElement('style');
+  cs.textContent=`
+  #sx-sheet.sp-cart .sx-p{height:100%;max-height:100%;border-radius:0;background:#F5F3FD;padding:calc(14px + env(safe-area-inset-top)) 14px 0;color:#1d1440}
+  .sp-cart .sx-ci>div[style]{flex:1 1 calc(100% - 100px)!important}
+  .sp-cart h2{text-align:center;color:#2b1a66!important;margin:6px 0 16px}
+  .sp-cart .sx-x{width:44px;height:44px;border-radius:50%;background:#fff!important;color:#2b1a66!important}
+  .sp-cart .sx-ci{background:#fff;border:0;border-radius:18px;padding:12px;margin-bottom:10px;flex-wrap:wrap;box-shadow:0 3px 12px rgba(75,42,158,.07)}
+  .sp-img{width:84px;height:84px;border-radius:14px;background:#efecfa;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;flex:none}
+  .sp-img img{width:100%;height:100%;object-fit:contain}
+  .sp-cart .sx-ci .muted{font-size:17px;font-weight:800;color:#4B2A9E;margin-top:6px}
+  .sp-cart .sx-ci .sx-q{background:#F3F1FC;border-radius:99px;padding:3px 8px;direction:ltr;margin-inline-start:auto}
+  .sp-cart .sx-ci .sx-q button{background:transparent!important;color:#2b1a66!important;box-shadow:none!important;font-size:22px}
+  .sp-cart button.sp-del{width:40px;height:40px;padding:0;border-radius:50%;background:#FDE8EC!important;color:#d0213f!important}
+  .sp-box,.sp-cart .sx-sum,.sp-cart .sp-sel{background:#fff;border:0;border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 3px 12px rgba(75,42,158,.07)}
+  .sp-cart .sx-sum>div:last-child{border-top:1px solid #e6e1f6;margin-top:8px;padding-top:10px;font-size:20px;color:#4B2A9E}
+  .sp-cart .sp-save{color:#14803c;font-weight:700}
+  .sp-cart .sp-o{color:#2b1a66!important;border-color:#e3defa!important;padding:14px}
+  .sp-cart .sp-o.on{background:#E9E4FB!important;border-color:#4B2A9E!important}
+  .sp-cart .sp-o.on:before{color:#4B2A9E}
+  .sp-cart button[data-sxa="send"]{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3;padding:17px;font-size:19px;font-weight:800;border-radius:18px;background:#4B2A9E!important;color:#fff!important;box-shadow:0 6px 18px rgba(75,42,158,.35)!important}
+  .sp-cart .sx-p>:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom))}`;
+  document.head.appendChild(cs);
+
+  /* شكل السلة الجديد: بيزوّد على السلة الحالية من غير ما يغيّر منطقها */
+  function decorate(sh){
+    if(sh.classList.contains('sp-cart')) return;
+    sh.classList.add('sp-cart');
+    var items={};
+    try{ var all=JSON.parse(localStorage.getItem('cf_carts_v1')||'{}'); Object.keys(all).forEach(function(p){ (all[p].items||[]).forEach(function(x){ items[x.it.id]=x; }); }); }catch(e){}
+    var h=sh.querySelector('h2'); if(h) h.textContent='🛒 سلة المشتريات';
+    var x=sh.querySelector('.sx-x'); if(x) x.textContent='❮';
+    var save=0;
+    [].forEach.call(sh.querySelectorAll('.sx-ci'),function(row){
+      var btn=row.querySelector('[data-sxa="cq"]'); if(!btn) return;
+      var id=btn.getAttribute('data-i'), c=items[id], it=c&&c.it, path=it&&it.image_path, u='';
+      if(path) u=/^https?:/.test(path)?path:sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      row.insertAdjacentHTML('afterbegin','<div class="sp-img">'+(u?'<img alt="" src="'+esc(u)+'">':'🧴')+'</div>');
+      row.insertAdjacentHTML('beforeend','<button type="button" class="sp-del" aria-label="حذف" data-sxa="cq" data-i="'+esc(id)+'" data-d="-100000">🗑</button>');
+      if(it&&Number(it.old_price)>Number(it.price)&&(!it.sale_ends||new Date(it.sale_ends)>new Date())) save+=(it.old_price-it.price)*c.q;
+    });
+    var sum=sh.querySelector('.sx-sum');
+    if(sum&&save>0) sum.lastElementChild.insertAdjacentHTML('beforebegin','<div class="sp-save"><span>وفّرت من العروض</span><span>'+money(save)+'</span></div>');
+    /* الترتيب: المنتجات ← الملخص ← بيانات التوصيل ← الدفع ← زر الطلب */
+    var labels=[].filter.call(sh.querySelectorAll('label'),function(l){ return l.querySelector('[data-sxi]'); });
+    if(sum&&labels.length){
+      var box=document.createElement('div'); box.className='sp-box';
+      box.innerHTML='<div class="sp-t">📍 بيانات وعنوان التوصيل</div>';
+      labels.forEach(function(l){ box.appendChild(l); });
+      sum.parentNode.insertBefore(box,sum.nextSibling);
+    }
+    var snd=sh.querySelector('[data-sxa="send"]'); if(snd) snd.textContent='➤ إتمام الطلب';
+  }
   function tickCart(){
     var sh=q('#sx-sheet'); if(!sh) return;
     var sum=sh.querySelector('.sx-sum'); if(!sum) return;
+    var snd=sh.querySelector('[data-sxa="send"]'); if(!snd) return;
+    try{ decorate(sh); }catch(e){ console.warn('store-pay look',e); }
     /* رقم الصيدلية من السلة نفسها */
     var gb=sh.querySelector('[data-sxa="go"][data-p]'); if(gb) PH=gb.getAttribute('data-p');
     if(!PH) return;
@@ -52,7 +106,7 @@
     var pi=got||{};
     var o=[['cod']]; if(pi.instapay) o.push(['instapay']); if(pi.wallet) o.push(['wallet']);
     if(!o.some(function(x){return x[0]===PAY})) PAY='cod';
-    sum.insertAdjacentHTML('beforebegin','<div class="sp-sel"'+(got?'':' data-wait="1"')+'><div class="sp-t">طريقة الدفع</div>'
+    snd.insertAdjacentHTML('beforebegin','<div class="sp-sel"'+(got?'':' data-wait="1"')+'><div class="sp-t">طريقة الدفع</div>'
       +o.map(function(x){ return '<button type="button" class="sp-o'+(PAY===x[0]?' on':'')+'" data-spm="'+x[0]+'">'+LBL[x[0]]+'</button>'; }).join('')
       +'<div class="sp-h">'+hint(pi)+'</div></div>');
   }
@@ -65,7 +119,7 @@
   /* شاشة "تم إرسال طلبك": نسجّل طريقة الدفع ونعرض تعليمات الدفع */
   function tickDone(){
     var sh=q('#sx-sheet'); if(!sh||sh.getAttribute('data-sp')||!SNAP) return;
-    var p=sh.querySelector('.sx-p'); if(!p||p.textContent.indexOf('تم إرسال طلبك')<0) return;
+    var p=sh.querySelector('.sx-p'); if(!p||!/تم (تسجيل|إرسال) طلبك/.test(p.textContent)) return;
     sh.setAttribute('data-sp','1');
     var s=SNAP; SNAP=null; PAY='cod';
     Promise.resolve(_r('store_set_order_pay',{p_pay:s.pay})).catch(function(){});
