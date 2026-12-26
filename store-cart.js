@@ -219,7 +219,8 @@
     try{ if(typeof ME!=='undefined'&&ME){ CF.n=CF.n||ME.business_name||''; CF.p=CF.p||ME.phone||''; CF.a=CF.a||ME.address||''; } }catch(e){}
     const c=Object.values(cartOf());
     if(!c.length){ closeSheet(); return; }
-    const t=totals(), p=S.prof, mo=num(p.min_order), low=t.sub<mo, pk=p.pickup!==false, dl=MODE==='delivery';
+    MODE='delivery'; /* الاستلام من الصيدلية ملغي */
+    const t=totals(), p=S.prof, mo=num(p.min_order), low=t.sub<mo, pk=false, dl=true;
     sheet(`<button type="button" class="sx-x" data-sxa="close">✕</button><h2>🛒 سلتك من ${esc(S.name)}</h2>
     ${c.map(x=>`<div class="sx-ci"><div style="flex:1;min-width:0"><b>${esc(x.it.name)}</b><div class="muted">${money(x.it.price)}</div></div>
     <div class="sx-q"><button type="button" data-sxa="cq" data-i="${esc(x.it.id)}" data-d="-1">−</button><b>${x.q}</b><button type="button" data-sxa="cq" data-i="${esc(x.it.id)}" data-d="1">+</button></div></div>`).join('')}
@@ -253,7 +254,8 @@
     if(window.__cfSending) return;
     const S=CC(); if(!S) throw new Error('السلة فاضية');
     if(typeof ME==='undefined'||!ME) throw new Error('سجّل دخول الأول عشان تبعت الطلب');
-    const c=Object.values(cartOf()), t=totals(), p=S.prof, dl=MODE==='delivery', mo=num(p.min_order);
+    MODE='delivery';
+    const c=Object.values(cartOf()), t=totals(), p=S.prof, dl=true, mo=num(p.min_order);
     if(!c.length) throw new Error('السلة فاضية');
     if(p.is_open===false) throw new Error('المتجر مغلق حالياً');
     if(t.sub<mo) throw new Error('أقل قيمة للطلب '+money(mo));
@@ -272,19 +274,10 @@
       const id=ok(await sb.rpc('store_place_order',args));
       const no=String(id).padStart(6,'0'), to=waNum(S.phone);
       LASTWA='';
-      if(to){
-        const L=['طلب جديد من CosmoFast 🛒','رقم الطلب: '+no,'الصيدلية: '+S.name,'الاسم: '+CF.n.trim(),'الموبايل: '+CF.p.trim(),dl?'التوصيل إلى: '+CF.a.trim():'استلام من الصيدلية','','المنتجات:'];
-        c.forEach(x=>L.push('- '+x.it.name+' × '+x.q+' = '+money(num(x.it.price)*x.q)));
-        L.push('','الإجمالي: '+money(t.tot)); if(CF.t.trim()) L.push('ملاحظات: '+CF.t.trim());
-        LASTWA='https://wa.me/'+to+'?text='+encodeURIComponent(L.join('\n'));
-      }
       CARTS[S.id]={}; saveCarts(); paintBar(); paintHdr();
       sheet('<div style="text-align:center"><div style="font-size:48px">✅</div><h2>تم تسجيل طلبك</h2>'+
         '<p class="muted">رقم الطلب: <b>'+esc(no)+'</b></p>'+
-        (LASTWA
-          ?'<a href="'+esc(LASTWA)+'" target="_blank" rel="noopener" style="display:block;background:#25D366;color:#fff!important;text-decoration:none;font-weight:800;text-align:center;border-radius:14px;padding:14px;margin:10px 0">📲 ابعت الطلب على واتساب الصيدلية</a>'+
-           '<p class="muted">الطلب اتسجّل في التطبيق. دوس الزرار الأخضر وبعدين «إرسال» جوه واتساب عشان الصيدلية تشوفه فورًا.</p>'
-          :'<p class="muted">مفيش رقم واتساب للصيدلية دي. الصيدلية هتشوف الطلب من التطبيق.</p>')+
+        '<p class="muted">طلبك وصل للصيدلية جوه التطبيق.</p>'+
         '<button type="button" style="width:100%" data-sxa="myorders">متابعة طلباتي</button>'+
         '<button type="button" class="ghost" style="width:100%;margin-top:8px" data-sxa="close">تمام</button></div>');
     }finally{ window.__cfSending=false; }
