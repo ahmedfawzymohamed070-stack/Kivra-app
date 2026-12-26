@@ -42,12 +42,17 @@
     return 'هتدفع للمندوب أو في الصيدلية وقت الاستلام.';
   }
   function tickCart(){
-    var sh=q('#sx-sheet'); if(!sh||!PH) return;
-    var sum=sh.querySelector('.sx-sum'); if(!sum||sh.querySelector('.sp-sel')) return;
-    var pi=info(PH); if(!pi) return;
+    var sh=q('#sx-sheet'); if(!sh) return;
+    var sum=sh.querySelector('.sx-sum'); if(!sum) return;
+    /* رقم الصيدلية من السلة نفسها */
+    var gb=sh.querySelector('[data-sxa="go"][data-p]'); if(gb) PH=gb.getAttribute('data-p');
+    if(!PH) return;
+    var got=info(PH), old=sh.querySelector('.sp-sel');
+    if(old){ if(!(got&&old.getAttribute('data-wait'))) return; old.remove(); }
+    var pi=got||{};
     var o=[['cod']]; if(pi.instapay) o.push(['instapay']); if(pi.wallet) o.push(['wallet']);
     if(!o.some(function(x){return x[0]===PAY})) PAY='cod';
-    sum.insertAdjacentHTML('beforebegin','<div class="sp-sel"><div class="sp-t">طريقة الدفع</div>'
+    sum.insertAdjacentHTML('beforebegin','<div class="sp-sel"'+(got?'':' data-wait="1"')+'><div class="sp-t">طريقة الدفع</div>'
       +o.map(function(x){ return '<button type="button" class="sp-o'+(PAY===x[0]?' on':'')+'" data-spm="'+x[0]+'">'+LBL[x[0]]+'</button>'; }).join('')
       +'<div class="sp-h">'+hint(pi)+'</div></div>');
   }
