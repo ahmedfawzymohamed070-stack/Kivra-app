@@ -7,7 +7,7 @@
   const PER = [['m','هذا الشهر'], ['pm','الشهر اللي فات'], ['30','آخر 30 يوم'], ['y','هذه السنة'], ['all','الكل']];
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  let cur = 'm', seq = 0;
+  let cur = 'm', seq = 0, LAST = null;
 
   function range(k) {
     const n = new Date(), y = n.getFullYear(), m = n.getMonth();
@@ -78,7 +78,17 @@
       const r = await sb.rpc('warehouse_report', { p_from: iso(a), p_to: iso(z) });
       if (my !== seq) return;
       if (r.error) throw r.error;
-      b.innerHTML = render(r.data || {});
+      LAST = r.data || {};
+      b.innerHTML = '<button data-rpxl style="width:100%;margin-bottom:8px">⬇️ تحميل Excel</button>' + render(LAST);
+      b.querySelector('[data-rpxl]').onclick = () => run(() => {
+        const d = LAST, t = d.totals || {}, p = iso(a) + ' إلى ' + iso(z), ser = (d.by_day && d.by_day.length) ? d.by_day : (d.by_month || []);
+        return cfExcel.download('مبيعات-المخزن-' + iso(z) + '.xlsx', [
+          { name: 'الملخص', title: 'ملخص المخزن ' + p, head: ['البند', 'القيمة'], num: [1], rows: [['المبيعات المستلمة', t.sales], ['عمولة المنصة', t.commission], ['صافي المخزن', t.net]] },
+          { name: 'المبيعات', title: 'المبيعات ' + p, head: ['التاريخ', 'عدد الطلبات', 'المبيعات'], num: [2], sum: [2], rows: ser.map(x => [x.d || x.m, x.orders, x.sales]) },
+          { name: 'المنتجات', title: 'أكثر المنتجات', head: ['المنتج', 'الكمية', 'القيمة'], num: [2], rows: (d.top_products || []).map(x => [x.name, x.qty, x.value]) },
+          { name: 'الصيدليات', title: 'أكثر الصيدليات', head: ['الصيدلية', 'عدد الطلبات', 'القيمة'], num: [2], rows: (d.top_pharmacies || []).map(x => [x.name, x.orders, x.value]) }
+        ]);
+      });
     } catch (e) {
       if (my === seq) b.innerHTML = '<div class="rp-c">تعذر تحميل التقرير: ' + E(e.message || 'حاول تاني') + '</div>';
     }

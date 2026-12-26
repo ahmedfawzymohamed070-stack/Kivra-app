@@ -54,13 +54,14 @@
   function hdr(row){
     row.eachCell(function(c){
       c.font={bold:true,color:{argb:'FFFFFFFF'}};
-      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F6F6B'}};
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3B1F7A'}};
       c.alignment={horizontal:'center',vertical:'middle',wrapText:true};
     });
     row.height=24;
   }
   function sheet(wb,name){ return wb.addWorksheet(name,{views:[{rightToLeft:true}]}); }
   function save(wb,fname){
+    if(window.cfExcel) return window.cfExcel.save(wb,fname);
     return wb.xlsx.writeBuffer().then(function(buf){
       var b=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
       var u=URL.createObjectURL(b), a=document.createElement('a');
@@ -151,7 +152,7 @@
       await loadLib();
       var wb=new ExcelJS.Workbook(); wb.creator='CosmoFast';
       var s1=sheet(wb,'ملخص الحساب'); s1.columns=[{width:30},{width:22}];
-      var t=s1.addRow(['كشف حساب: '+a.name]); t.font={bold:true,size:14,color:{argb:'FF1F6F6B'}}; s1.mergeCells('A1:B1');
+      var t=s1.addRow(['كشف حساب: '+a.name]); t.font={bold:true,size:14,color:{argb:'FF3B1F7A'}}; s1.mergeCells('A1:B1');
       s1.addRow(['تاريخ الكشف',stamp()]);
       if(a.phone) s1.addRow(['الموبايل',String(a.phone)]);
       s1.addRow([]);

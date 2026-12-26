@@ -61,7 +61,7 @@ async function render(box){
   ${pays.length?'<div class="muted">آخر الدفعات:</div>'+pays.map(p=>`<div class="r2-o"><span>${tm(p.created_at)}${p.note?' · '+E(p.note):''}</span><b>${M(p.amount)}</b></div>`).join(''):''}
   <div class="r2-h">📦 طلبات الفترة (${ords.length})</div>
   ${ords.length?ords.map(o=>`<div class="r2-o"><span><b>#${E(o.order_no)}</b> · ${E(SL[o.status]||o.status)} · ${o.mode==='delivery'?'توصيل':'استلام'}<br><span class="muted">${tm(o.delivered_at||o.created_at)}</span></span><span style="text-align:left"><b>${M(o.total)}</b>${Number(o.commission_amt)>0?'<br><span class="muted">عمولة '+M(o.commission_amt)+'</span>':''}</span></div>`).join(''):'<p class="muted">مفيش طلبات في الفترة دي.</p>'}
-  <div class="r2-ac"><button type="button" class="ghost" data-r2="print">🖨️ طباعة التقرير</button></div>`;
+  <div class="r2-ac"><button type="button" class="ghost" data-r2="print">🖨️ طباعة التقرير</button><button type="button" data-r2="xl">⬇️ تحميل Excel</button></div>`;
 }
 function printRep(){
   if(!LAST) return; const {a,b,d,c}=LAST, ords=d.orders||[];
@@ -81,6 +81,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-r2]'); if(!b) return;
   const k=b.dataset.r2, box=document.getElementById('r2-box'); if(!box) return;
   if(k==='print'){ printRep(); return; }
+  if(k==='xl'){ if(!LAST) return; const {a,b,d,c}=LAST;
+    run(()=>cfExcel.download('مبيعات-الصيدلية-'+b+'.xlsx',[
+      {name:'الطلبات',title:'مبيعات المتجر '+a+' إلى '+b,head:['رقم الطلب','الحالة','الوقت','الإجمالي','العمولة'],num:[3,4],
+       rows:(d.orders||[]).map(o=>[String(o.order_no),SL[o.status]||o.status,tm(o.delivered_at||o.created_at),o.total,o.commission_amt])},
+      {name:'الحساب',title:'الحساب مع المنصة',head:['البند','المبلغ'],num:[1],rows:[['مبيعات مسلّمة في الفترة',d.sales],['العمولة المستحقة (من الأول)',c.due],['المدفوع',c.paid],['المتبقي',c.balance]]},
+      {name:'الدفعات',title:'الدفعات',head:['التاريخ','المبلغ','ملاحظة'],num:[1],sum:[1],rows:(c.payments||[]).map(p=>[tm(p.created_at),p.amount,p.note||''])}
+    ])); return; }
   if(k==='go'){ const f=document.getElementById('r2f'), t=document.getElementById('r2t'); if(f&&f.value) CF=f.value; if(t&&t.value) CT=t.value; render(box); return; }
   RANGE=k; render(box);
 });
